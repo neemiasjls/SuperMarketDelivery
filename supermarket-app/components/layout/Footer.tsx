@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { Phone, Mail, MapPin, Clock } from 'lucide-react'
+import { Logo } from '@/components/ui/Logo'
 
 function InstagramIcon({ className }: { className?: string }) {
   return (
@@ -27,7 +28,7 @@ function FacebookIcon({ className }: { className?: string }) {
 
 export function Footer() {
   return (
-    <footer className="bg-gray-950 text-gray-400 mt-12 border-t border-gray-800">
+    <footer className="bg-white text-gray-600 border-t border-gray-200">
 
       {/* Corpo principal */}
       <div className="max-w-7xl mx-auto px-4 py-12">
@@ -36,41 +37,37 @@ export function Footer() {
           {/* Coluna 1 — Marca e contato */}
           <div>
             <div className="flex items-center gap-2 mb-6">
-              <div className="bg-white rounded-lg px-3 py-1.5 inline-flex items-center gap-2">
-                <span className="text-[#1565C0] font-black text-lg leading-none tracking-tight">SUPER</span>
-                <div className="w-px h-5 bg-gray-200" />
-                <span className="text-[#d32f2f] font-black text-lg leading-none tracking-tight">MERCADO</span>
-              </div>
+              <Logo tone="dark" />
             </div>
 
-            <p className="text-xs text-gray-600 italic mb-6 leading-relaxed">
+            <p className="text-sm text-gray-500 mb-6 leading-relaxed">
               Desde 1995, servindo bem,<br />para servir sempre.
             </p>
 
             <ul className="space-y-3 text-sm">
               <li>
                 <a href="#" aria-label="Endereço da loja"
-                  className="flex items-start gap-2.5 text-gray-400 hover:text-gray-200 transition-colors group">
-                  <MapPin className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-gray-600 group-hover:text-gray-400" />
+                  className="flex items-start gap-2.5 text-gray-600 hover:text-leaf-700 transition-colors group">
+                  <MapPin className="w-3.5 h-3.5 mt-0.5 flex-shrink-0 text-gray-500 group-hover:text-leaf-600" />
                   <span className="text-xs leading-relaxed">Av. das Palmeiras, 1200 — Centro<br />Vila Aurora/SP · CEP 00000-000</span>
                 </a>
               </li>
               <li>
                 <a href="#" aria-label="Telefone"
-                  className="flex items-center gap-2.5 text-gray-400 hover:text-gray-200 transition-colors group">
-                  <Phone className="w-3.5 h-3.5 flex-shrink-0 text-gray-600 group-hover:text-gray-400" />
+                  className="flex items-center gap-2.5 text-gray-600 hover:text-leaf-700 transition-colors group">
+                  <Phone className="w-3.5 h-3.5 flex-shrink-0 text-gray-500 group-hover:text-leaf-600" />
                   <span className="text-xs">(00) 0000-0000</span>
                 </a>
               </li>
               <li>
                 <a href="#" aria-label="E-mail"
-                  className="flex items-center gap-2.5 text-gray-400 hover:text-gray-200 transition-colors group">
-                  <Mail className="w-3.5 h-3.5 flex-shrink-0 text-gray-600 group-hover:text-gray-400" />
+                  className="flex items-center gap-2.5 text-gray-600 hover:text-leaf-700 transition-colors group">
+                  <Mail className="w-3.5 h-3.5 flex-shrink-0 text-gray-500 group-hover:text-leaf-600" />
                   <span className="text-xs">contato@supermercado.com.br</span>
                 </a>
               </li>
-              <li className="flex items-center gap-2.5 text-gray-500">
-                <Clock className="w-3.5 h-3.5 flex-shrink-0 text-gray-600" />
+              <li className="flex items-center gap-2.5 text-gray-600">
+                <Clock className="w-3.5 h-3.5 flex-shrink-0 text-gray-500" />
                 <span className="text-xs">Seg–Sáb: 7h às 20h · Dom: 7h às 12h</span>
               </li>
             </ul>
@@ -78,15 +75,15 @@ export function Footer() {
             {/* Ícones sociais — minimalistas (links ilustrativos) */}
             <div className="flex items-center gap-2 mt-6">
               <a href="#" aria-label="Instagram"
-                className="w-8 h-8 rounded-lg bg-gray-800 hover:bg-gray-700 flex items-center justify-center text-gray-400 hover:text-gray-200 transition-all">
+                className="w-8 h-8 rounded-lg bg-gray-100 hover:bg-leaf-700 flex items-center justify-center text-gray-600 hover:text-white transition-all">
                 <InstagramIcon className="w-4 h-4" />
               </a>
               <a href="#" aria-label="WhatsApp"
-                className="w-8 h-8 rounded-lg bg-gray-800 hover:bg-gray-700 flex items-center justify-center text-gray-400 hover:text-gray-200 transition-all">
+                className="w-8 h-8 rounded-lg bg-gray-100 hover:bg-leaf-700 flex items-center justify-center text-gray-600 hover:text-white transition-all">
                 <WhatsAppIcon className="w-4 h-4" />
               </a>
               <a href="#" aria-label="Facebook"
-                className="w-8 h-8 rounded-lg bg-gray-800 hover:bg-gray-700 flex items-center justify-center text-gray-400 hover:text-gray-200 transition-all">
+                className="w-8 h-8 rounded-lg bg-gray-100 hover:bg-leaf-700 flex items-center justify-center text-gray-600 hover:text-white transition-all">
                 <FacebookIcon className="w-4 h-4" />
               </a>
             </div>
@@ -94,7 +91,7 @@ export function Footer() {
 
           {/* Coluna 2 — Links */}
           <div>
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-5">Navegação</p>
+            <h3 className="text-base font-bold text-ink mb-4">Navegação</h3>
             <ul className="space-y-3">
               {[
                 { href: '/ofertas',        label: 'Ofertas da semana' },
@@ -106,7 +103,7 @@ export function Footer() {
               ].map(l => (
                 <li key={l.href}>
                   <Link href={l.href}
-                    className="text-sm text-gray-500 hover:text-gray-200 transition-colors">
+                    className="text-sm text-gray-600 hover:text-leaf-700 transition-colors">
                     {l.label}
                   </Link>
                 </li>
@@ -116,7 +113,7 @@ export function Footer() {
 
           {/* Coluna 3 — Institucional */}
           <div>
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-5">Institucional</p>
+            <h3 className="text-base font-bold text-ink mb-4">Institucional</h3>
             <ul className="space-y-3">
               {[
                 { href: '/sobre',          label: 'Quem somos' },
@@ -127,7 +124,7 @@ export function Footer() {
               ].map(l => (
                 <li key={l.href}>
                   <Link href={l.href}
-                    className="text-sm text-gray-500 hover:text-gray-200 transition-colors">
+                    className="text-sm text-gray-600 hover:text-leaf-700 transition-colors">
                     {l.label}
                   </Link>
                 </li>
@@ -137,19 +134,19 @@ export function Footer() {
 
           {/* Coluna 4 — Entrega */}
           <div>
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-widest mb-5">Entrega</p>
-            <p className="text-xs text-gray-600 leading-relaxed mb-5">
+            <h3 className="text-base font-bold text-ink mb-4">Entrega</h3>
+            <p className="text-xs text-gray-500 leading-relaxed mb-5">
               Delivery em Vila Aurora e região.<br />
               Frete grátis acima de R$ 150.
             </p>
 
             {/* WhatsApp CTA */}
-            <div className="border border-gray-800 rounded-xl p-4">
-              <p className="text-xs text-gray-400 font-medium mb-0.5">Prefere pedir pelo WhatsApp?</p>
-              <p className="text-[11px] text-gray-600 mb-3">Atendemos Vila Aurora e região</p>
+            <div className="border border-gray-200 rounded-xl p-4">
+              <p className="text-xs text-gray-600 font-medium mb-0.5">Prefere pedir pelo WhatsApp?</p>
+              <p className="text-[11px] text-gray-500 mb-3">Atendemos Vila Aurora e região</p>
               <a
                 href="#"
-                className="flex items-center gap-2 text-xs font-semibold text-gray-300 hover:text-white border border-gray-700 hover:border-gray-500 px-3 py-2 rounded-lg transition-all w-fit"
+                className="flex items-center gap-2 text-xs font-semibold text-leaf-800 hover:text-leaf-700 border border-gray-300 hover:border-leaf-600 px-3 py-2 rounded-lg transition-all w-fit"
               >
                 <WhatsAppIcon className="w-3.5 h-3.5" />
                 (00) 00000-0000
@@ -161,12 +158,12 @@ export function Footer() {
       </div>
 
       {/* Bottom bar */}
-      <div className="border-t border-gray-900">
+      <div className="border-t border-gray-200">
         <div className="max-w-7xl mx-auto px-4 py-5 flex flex-col md:flex-row items-center justify-between gap-2">
-          <p className="text-xs text-gray-700">
+          <p className="text-xs text-gray-500">
             © 2026 Supermercado · Comércio de Alimentos Ltda · Vila Aurora/SP
           </p>
-          <p className="text-xs text-gray-800">
+          <p className="text-xs text-gray-500">
             Proibida a venda de bebidas alcoólicas para menores de 18 anos. Lei nº 8.069/90.
           </p>
         </div>

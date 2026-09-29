@@ -1,8 +1,9 @@
 'use client'
 import { useState } from 'react'
 import Link from 'next/link'
-import { Tag, ChevronRight, Clock } from 'lucide-react'
+import { ChevronRight } from 'lucide-react'
 import { formatCurrency } from '@/lib/utils'
+import { Price } from '@/components/ui/Price'
 
 interface PromoItem {
   name: string
@@ -23,7 +24,7 @@ interface PromoCard {
 const promoCards: PromoCard[] = [
   {
     id: '1',
-    label: 'Semana',
+    label: 'Mercearia',
     tag: 'OFERTAS DA SEMANA',
     href: '/ofertas',
     validade: 'Válido enquanto durar o estoque',
@@ -41,7 +42,7 @@ const promoCards: PromoCard[] = [
     label: 'Açougue',
     tag: 'OFERTAS DO AÇOUGUE',
     href: '/departamentos/acougue',
-    validade: 'Qualidade garantida · Quantidades limitadas',
+    validade: 'Quantidades limitadas, qualidade garantida',
     itens: [
       { name: 'Costela Bovina',     price: 24.90, unit: 'kg' },
       { name: 'Bisteca de Segunda', price: 25.90, unit: 'kg' },
@@ -88,105 +89,55 @@ export function PromocoesDodia() {
   const active = promoCards.find(c => c.id === tab)!
 
   return (
-    <section className="py-2">
-      {/* Cabeçalho */}
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-2">
-          <div className="w-1 h-5 bg-[#1565C0] rounded-full" />
-          <h2 className="text-base font-semibold text-slate-700 tracking-tight">Promoções do Dia</h2>
-          <span className="flex items-center gap-1 text-[10px] font-semibold text-red-600 bg-red-50 border border-red-100 px-1.5 py-0.5 rounded-full">
-            <Clock className="w-3 h-3" /> AO VIVO
-          </span>
+    <section className="py-7" aria-labelledby="encarte-titulo">
+      <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
+        <h2 id="encarte-titulo" className="text-2xl font-bold text-ink">Encarte da semana</h2>
+
+        {/* Abas */}
+        <div role="tablist" aria-label="Seções do encarte" className="flex gap-1 p-1 bg-white border border-gray-200/70 rounded-xl overflow-x-auto scrollbar-hide">
+          {promoCards.map(card => (
+            <button
+              key={card.id}
+              role="tab"
+              aria-selected={tab === card.id}
+              onClick={() => setTab(card.id)}
+              className={`px-3.5 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
+                tab === card.id
+                  ? 'bg-leaf-700 text-white'
+                  : 'text-gray-600 hover:text-leaf-800 hover:bg-leaf-50'
+              }`}
+            >
+              {card.label}
+            </button>
+          ))}
         </div>
-        <Link href="/ofertas" className="text-xs text-[#1565C0] hover:underline flex items-center gap-0.5">
-          Ver todas <ChevronRight className="w-3.5 h-3.5" />
-        </Link>
       </div>
 
-      {/* Tabs */}
-      <div className="flex gap-1.5 mb-3 overflow-x-auto pb-1" style={{ scrollbarWidth: 'none' }}>
-        {promoCards.map(card => (
-          <button
-            key={card.id}
-            onClick={() => setTab(card.id)}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all flex-shrink-0 ${
-              tab === card.id
-                ? 'bg-[#1565C0] text-white shadow-sm'
-                : 'bg-white text-slate-500 border border-slate-200 hover:border-[#1565C0]/40 hover:text-[#1565C0]'
-            }`}
-          >
-            <Tag className="w-3 h-3" />
-            {card.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Card de promoção */}
-      <div className="bg-white border border-slate-100 rounded-2xl overflow-hidden shadow-sm">
-        {/* Header do card */}
-        <div className="bg-[#1565C0] px-5 py-3 flex items-center justify-between">
-          <div>
-            <p className="text-blue-200 text-[10px] font-semibold uppercase tracking-widest">{active.tag}</p>
-            <p className="text-white font-bold text-sm mt-0.5">Supermercado — Vila Aurora/SP</p>
-          </div>
-          <div className="text-right hidden sm:block">
-            <p className="text-blue-200 text-[10px]">(00) 00000-0000</p>
-            <p className="text-white text-[10px] font-medium">(00) 0000-0000</p>
-          </div>
-        </div>
-
-        {/* Grid de produtos */}
-        <div className="p-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2">
-          {active.itens.map((item, i) => (
-            <div key={i} className="bg-slate-50 border border-slate-100 rounded-xl p-3 text-center">
-              <p className="text-[11px] text-slate-600 font-medium leading-tight mb-2 min-h-[2.5rem] flex items-center justify-center">
-                {item.name}
-              </p>
-              {item.originalPrice && (
-                <p className="text-[10px] text-slate-400 line-through mb-0.5">
-                  {formatCurrency(item.originalPrice)}
-                </p>
-              )}
-              <p className="text-[#1565C0] font-extrabold text-lg leading-none">
-                {formatCurrency(item.price)}
-              </p>
-              <p className="text-[10px] text-slate-400 mt-0.5">/{item.unit}</p>
+      {/* Encarte */}
+      <div role="tabpanel" className="bg-yolk-300 rounded-3xl p-3 md:p-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 md:gap-3">
+          {active.itens.map(item => (
+            <div key={item.name} className="bg-white rounded-2xl p-3.5 flex flex-col justify-between min-h-[132px]">
+              <p className="text-sm text-ink font-medium leading-snug">{item.name}</p>
+              <div className="mt-3">
+                {item.originalPrice && (
+                  <p className="text-xs text-gray-500 line-through tabular-nums">
+                    {formatCurrency(item.originalPrice)}
+                  </p>
+                )}
+                <Price value={item.price} unit={item.unit} size="md" className="text-leaf-800" />
+              </div>
             </div>
           ))}
         </div>
 
-        {/* Rodapé */}
-        <div className="px-5 pb-4 flex items-center justify-between">
-          <p className="text-[11px] text-slate-400">{active.validade}</p>
+        <div className="flex flex-wrap items-center justify-between gap-2 px-2 pt-3">
+          <p className="text-sm text-leaf-900/80">{active.validade}</p>
           <Link href={active.href}
-            className="text-xs font-semibold text-[#1565C0] hover:underline">
-            Ver mais →
+            className="inline-flex items-center gap-0.5 text-sm font-semibold text-leaf-900 underline-offset-4 hover:underline">
+            Ver tudo de {active.label.toLowerCase()} <ChevronRight className="w-4 h-4" />
           </Link>
         </div>
-      </div>
-
-      {/* Atalhos rápidos */}
-      <div className="grid grid-cols-4 gap-2 mt-3">
-        {[
-          { label: 'WhatsApp',    sub: '(00) 00000-0000', href: '#', external: true  },
-          { label: 'Instagram',   sub: '@supermercado', href: '#', external: true },
-          { label: 'Nossa Loja',  sub: 'Av. das Palmeiras, 1200', href: '/sobre', external: false },
-          { label: 'Horário',     sub: 'Seg-Sáb 7h–20h', href: '/sobre', external: false },
-        ].map((item, i) => (
-          item.external ? (
-            <a key={i} href={item.href} target="_blank" rel="noopener noreferrer"
-              className="bg-white border border-slate-100 rounded-xl p-3 text-center hover:border-[#1565C0]/30 hover:bg-blue-50/40 transition-all group">
-              <p className="text-xs font-semibold text-slate-600 group-hover:text-[#1565C0] transition-colors">{item.label}</p>
-              <p className="text-[10px] text-slate-400 mt-0.5 truncate">{item.sub}</p>
-            </a>
-          ) : (
-            <Link key={i} href={item.href}
-              className="bg-white border border-slate-100 rounded-xl p-3 text-center hover:border-[#1565C0]/30 hover:bg-blue-50/40 transition-all group">
-              <p className="text-xs font-semibold text-slate-600 group-hover:text-[#1565C0] transition-colors">{item.label}</p>
-              <p className="text-[10px] text-slate-400 mt-0.5">{item.sub}</p>
-            </Link>
-          )
-        ))}
       </div>
     </section>
   )

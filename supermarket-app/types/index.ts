@@ -100,6 +100,8 @@ export interface Banner {
   image: string
   link: string
   bgColor: string
+  cta?: string
+  highlight?: { name: string; price: number; unit: string }
 }
 
 export interface FilterState {

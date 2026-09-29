@@ -1,6 +1,5 @@
 import { getOffers } from '@/data/products'
 import { ProductCard } from '@/components/product/ProductCard'
-import { Tag } from 'lucide-react'
 
 export default function OfertasPage() {
   const offers = getOffers()
@@ -8,13 +7,11 @@ export default function OfertasPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 py-6">
       {/* Hero */}
-      <div className="bg-gradient-to-r from-[#d32f2f] to-[#b71c1c] rounded-2xl p-8 mb-8 text-white">
-        <div className="flex items-center gap-3 mb-2">
-          <Tag className="w-8 h-8" />
-          <h1 className="text-3xl font-extrabold">Ofertas da Semana</h1>
-        </div>
-        <p className="text-white/80 text-lg">Aproveite os melhores descontos selecionados para você!</p>
-        <p className="text-white/60 text-sm mt-1">{offers.length} produtos em oferta</p>
+      <div className="bg-yolk-300 rounded-3xl px-6 py-8 md:px-10 md:py-10 mb-8 text-leaf-900">
+        <h1 className="text-4xl md:text-5xl font-extrabold">Ofertas da semana</h1>
+        <p className="mt-2 text-lg text-leaf-900/80 max-w-[48ch]">
+          {offers.length} produtos com desconto até domingo ou enquanto durar o estoque.
+        </p>
       </div>
 
       {/* Grid de ofertas */}

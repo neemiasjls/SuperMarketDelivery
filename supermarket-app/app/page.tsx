@@ -10,7 +10,6 @@ import {
   getOffers,
   getProductsByDepartment,
 } from '@/data/products'
-import Link from 'next/link'
 
 export default function HomePage() {
   const featured   = getFeaturedProducts()
@@ -22,7 +21,7 @@ export default function HomePage() {
   const mercearia  = getProductsByDepartment('mercearia')
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-6 space-y-2">
+    <div className="max-w-7xl mx-auto px-4 py-6 pb-12">
 
       {/* Banner principal */}
       <BannerCarousel banners={banners} />
@@ -57,21 +56,6 @@ export default function HomePage() {
         viewAllCount={offers.length}
       />
 
-      {/* Divisor de departamentos */}
-      <div className="grid grid-cols-3 gap-3">
-        {[
-          { href: '/departamentos/hortifruti', label: 'Hortifruti', sub: 'Fresquinho todo dia' },
-          { href: '/departamentos/acougue',    label: 'Açougue',    sub: 'Carnes selecionadas' },
-          { href: '/departamentos/bebidas',    label: 'Bebidas',    sub: 'Geladas e refrescantes' },
-        ].map(item => (
-          <Link key={item.href} href={item.href}
-            className="bg-white border border-slate-100 hover:border-[#1565C0]/30 hover:bg-blue-50/40 rounded-xl px-4 py-3 transition-all group">
-            <p className="text-sm font-semibold text-slate-700 group-hover:text-[#1565C0] transition-colors">{item.label}</p>
-            <p className="text-xs text-slate-400 mt-0.5">{item.sub}</p>
-          </Link>
-        ))}
-      </div>
-
       {/* Açougue */}
       <ProductSection
         title="Açougue"
@@ -105,54 +89,34 @@ export default function HomePage() {
       />
 
       {/* Sobre o Supermercado */}
-      <section className="bg-white rounded-2xl p-8 border border-gray-100 shadow-sm">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+      <section className="mt-6 bg-leaf-800 text-white rounded-3xl px-6 py-10 md:px-12 md:py-14" aria-labelledby="sobre-titulo">
+        <div className="grid grid-cols-1 md:grid-cols-[1.2fr_1fr] gap-10 md:gap-16 items-start">
           <div>
-            <div className="flex items-center gap-3 mb-4">
-              <div className="inline-flex items-center gap-2 border border-gray-200 font-black text-base px-3 py-1.5 rounded-lg">
-                <span className="text-[#1565C0]">SUPER</span>
-                <span className="w-px h-5 bg-gray-200" />
-                <span className="text-[#d32f2f]">MERCADO</span>
-              </div>
-              <span className="text-xs text-gray-400 border border-gray-200 rounded-full px-3 py-1">Desde 1995</span>
-            </div>
-            <h2 className="text-2xl font-extrabold text-gray-800 mb-3">
+            <p className="text-yolk-300 font-medium mb-3">Desde 1995 em Vila Aurora</p>
+            <h2 id="sobre-titulo" className="text-3xl md:text-4xl font-extrabold leading-tight max-w-[18ch]">
               Servindo bem, para servir sempre.
             </h2>
-            <p className="text-gray-500 text-sm leading-relaxed mb-4">
-              Há mais de 25 anos o nosso Supermercado é referência em Vila Aurora/SP.
-              Comprometidos em oferecer os melhores produtos com preços justos e atendimento de qualidade.
+            <p className="mt-4 text-leaf-100/80 leading-relaxed max-w-[52ch]">
+              Somos o mercado do bairro há mais de 25 anos. Agora você escolhe tudo por aqui
+              e a gente separa, embala e entrega na sua porta, com o mesmo cuidado do balcão.
             </p>
-            <div className="grid grid-cols-2 gap-2 text-sm">
-              {[
-                { label: 'Av. das Palmeiras, 1200 — Vila Aurora/SP' },
-                { label: '(00) 0000-0000' },
-                { label: '(00) 00000-0000 — WhatsApp' },
-                { label: 'Seg-Sáb: 7h às 20h' },
-              ].map((item, i) => (
-                <div key={i} className="flex items-start gap-2 text-gray-500">
-                  <span className="w-1 h-1 rounded-full bg-[#1565C0] mt-1.5 flex-shrink-0" />
-                  <span className="text-xs">{item.label}</span>
-                </div>
-              ))}
-            </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+
+          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-6">
             {[
-              { num: '25+', label: 'Anos de história' },
-              { num: '5.000+', label: 'Produtos disponíveis' },
-              { num: '100%', label: 'Comprometimento' },
-              { num: '4.8★', label: 'Avaliação no Google' },
-            ].map((stat, i) => (
-              <div key={i} className="bg-slate-50 rounded-xl p-4 text-center">
-                <p className="text-2xl font-extrabold text-[#1565C0]">{stat.num}</p>
-                <p className="text-xs text-gray-500 mt-1">{stat.label}</p>
+              { term: 'Endereço',   value: 'Av. das Palmeiras, 1200, Vila Aurora/SP' },
+              { term: 'Horário',    value: 'Segunda a sábado, das 7h às 20h' },
+              { term: 'Telefone',   value: '(00) 0000-0000' },
+              { term: 'WhatsApp',   value: '(00) 00000-0000' },
+            ].map(item => (
+              <div key={item.term} className="border-t border-white/15 pt-3">
+                <dt className="text-sm text-leaf-200">{item.term}</dt>
+                <dd className="mt-1 font-medium">{item.value}</dd>
               </div>
             ))}
-          </div>
+          </dl>
         </div>
       </section>
-
 
     </div>
   )

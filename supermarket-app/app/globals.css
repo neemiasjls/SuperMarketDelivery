@@ -1,10 +1,70 @@
 @import "tailwindcss";
 
-:root {
-  --background: #f8fafc;
-  --foreground: #1e293b;
-  --brand:      #1565C0;
-  --brand-dark: #0d47a1;
+/* ─── Design tokens ────────────────────────
+   Paleta inspirada na feira e na gôndola:
+   - leaf   (verde-folha)  → marca, ações principais
+   - tomato (tomate)       → ofertas, descontos, erros
+   - yolk   (gema)         → etiqueta de preço em oferta
+   - gray/slate            → neutros levemente esverdeados, para
+                             harmonizar com a marca em vez do cinza-azulado */
+
+@theme {
+  --font-sans:    var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-display-face), var(--font-body), ui-sans-serif, sans-serif;
+
+  --color-paper: #f5f7f4;
+  --color-ink:   #17211b;
+
+  --color-leaf-50:  #eff6f1;
+  --color-leaf-100: #dcede2;
+  --color-leaf-200: #b9dbc6;
+  --color-leaf-300: #8cc2a2;
+  --color-leaf-400: #5aa37b;
+  --color-leaf-500: #3a875f;
+  --color-leaf-600: #2a704d;
+  --color-leaf-700: #1f5c3f;
+  --color-leaf-800: #194a33;
+  --color-leaf-900: #133827;
+
+  --color-tomato-50:  #fef2ee;
+  --color-tomato-100: #fde0d6;
+  --color-tomato-200: #fabfac;
+  --color-tomato-300: #f59676;
+  --color-tomato-400: #ee6b45;
+  --color-tomato-500: #e4502a;
+  --color-tomato-600: #cc3f1d;
+  --color-tomato-700: #a83218;
+  --color-tomato-800: #862917;
+  --color-tomato-900: #6c2416;
+
+  --color-yolk-100: #fff4cc;
+  --color-yolk-200: #ffe899;
+  --color-yolk-300: #ffd95c;
+  --color-yolk-400: #fbc92e;
+  --color-yolk-500: #f2b705;
+  --color-yolk-600: #cf9a00;
+
+  --color-gray-50:  #f5f7f4;
+  --color-gray-100: #ecf0ed;
+  --color-gray-200: #dce2de;
+  --color-gray-300: #c3ccc6;
+  --color-gray-400: #95a199;
+  --color-gray-500: #6c7971;
+  --color-gray-600: #515d56;
+  --color-gray-700: #3b4640;
+  --color-gray-800: #27312b;
+  --color-gray-900: #17211b;
+
+  --color-slate-50:  #f5f7f4;
+  --color-slate-100: #ecf0ed;
+  --color-slate-200: #dce2de;
+  --color-slate-300: #c3ccc6;
+  --color-slate-400: #95a199;
+  --color-slate-500: #6c7971;
+  --color-slate-600: #515d56;
+  --color-slate-700: #3b4640;
+  --color-slate-800: #27312b;
+  --color-slate-900: #17211b;
 }
 
 /* ─── Base ─────────────────────────────── */
@@ -14,21 +74,34 @@ html {
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+h1, h2, h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* ─── Text selection ───────────────────── */
 
 ::selection {
-  background-color: #1565C0;
-  color: #ffffff;
+  background-color: var(--color-yolk-300);
+  color: var(--color-ink);
 }
 
 /* ─── Focus rings ──────────────────────── */
 
 :focus-visible {
-  outline: 2px solid #1565C0;
+  outline: 2px solid var(--color-leaf-600);
   outline-offset: 2px;
   border-radius: 4px;
 }

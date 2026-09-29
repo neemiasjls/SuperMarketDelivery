@@ -8,23 +8,20 @@ interface DepartmentGridProps {
 
 export function DepartmentGrid({ departments }: DepartmentGridProps) {
   return (
-    <section className="py-4">
-      <div className="flex items-center justify-between mb-3">
-        <h2 className="text-base font-semibold text-slate-700 tracking-tight">Departamentos</h2>
-        <span className="text-xs text-slate-400">{departments.length} seções</span>
-      </div>
+    <section className="py-7" aria-labelledby="departamentos-titulo">
+      <h2 id="departamentos-titulo" className="text-2xl font-bold text-ink mb-4">O que vai no carrinho hoje?</h2>
 
-      <div className="grid grid-cols-5 sm:grid-cols-5 md:grid-cols-10 gap-2">
+      <div className="grid grid-cols-5 md:grid-cols-10 gap-x-2 gap-y-4">
         {departments.map(dept => (
           <Link
             key={dept.id}
             href={`/departamentos/${dept.slug}`}
-            className="group flex flex-col items-center gap-1.5 py-3 px-2 rounded-xl bg-white border border-slate-100 hover:border-[#1565C0]/30 hover:bg-blue-50/50 transition-all text-center"
+            className="group flex flex-col items-center gap-2 text-center"
           >
-            <span className="text-slate-400 group-hover:text-[#1565C0] transition-colors">
-              <DepartmentIcon slug={dept.slug} className="w-6 h-6" />
+            <span className="grid place-items-center w-14 h-14 md:w-16 md:h-16 rounded-2xl bg-white border border-gray-200/70 text-leaf-700 group-hover:bg-leaf-700 group-hover:border-leaf-700 group-hover:text-white transition-colors">
+              <DepartmentIcon slug={dept.slug} className="w-6 h-6 md:w-7 md:h-7" />
             </span>
-            <span className="text-[11px] text-slate-500 group-hover:text-[#1565C0] font-medium leading-tight transition-colors">
+            <span className="text-xs text-gray-600 group-hover:text-leaf-800 font-medium leading-tight transition-colors">
               {dept.name}
             </span>
           </Link>

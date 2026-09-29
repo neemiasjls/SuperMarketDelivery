@@ -6,6 +6,7 @@ import { Product } from '@/types'
 import { useCartStore } from '@/store/cartStore'
 import { useToastStore } from '@/store/toastStore'
 import { formatCurrency } from '@/lib/utils'
+import { Price } from '@/components/ui/Price'
 import { useState } from 'react'
 
 interface ProductCardProps {
@@ -44,88 +45,71 @@ export function ProductCard({ product, compact = false }: ProductCardProps) {
 
   return (
     <Link href={`/produto/${product.slug}`} className="group block h-full">
-      <div className="bg-white rounded-xl border border-gray-100 hover:border-blue-200 hover:shadow-md transition-all duration-200 overflow-hidden h-full flex flex-col">
+      <div className="bg-white rounded-2xl border border-gray-200/70 hover:border-leaf-300 transition-colors duration-200 overflow-hidden h-full flex flex-col">
 
         {/* Imagem */}
-        <div className="relative">
-          {/* Badge Oferta — só quando tem desconto */}
-          {product.isOffer && (
-            <span className="absolute top-2 left-2 z-10 bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-sm uppercase tracking-wide">
-              Oferta
+        <div className={`relative w-full bg-gray-50 ${compact ? 'h-36' : 'h-44'}`}>
+          {product.isOffer && product.discountPercent && (
+            <span className="absolute top-2.5 left-2.5 z-10 bg-tomato-500 text-white text-xs font-bold px-2 py-0.5 rounded-md tabular-nums">
+              −{product.discountPercent}%
             </span>
           )}
-
-          <div className={`relative w-full bg-gray-50 ${compact ? 'h-36' : 'h-48'}`}>
-            <Image
-              src={imgError ? '/placeholder-product.svg' : product.image}
-              alt={product.name}
-              fill
-              className="object-contain p-3 group-hover:scale-105 transition-transform duration-300"
-              onError={() => setImgError(true)}
-              sizes="(max-width: 768px) 50vw, 25vw"
-            />
-          </div>
+          <Image
+            src={imgError ? '/placeholder-product.svg' : product.image}
+            alt={product.name}
+            fill
+            className="object-contain p-4 mix-blend-multiply group-hover:scale-[1.04] transition-transform duration-300"
+            onError={() => setImgError(true)}
+            sizes="(max-width: 768px) 50vw, 25vw"
+          />
         </div>
 
         {/* Info */}
         <div className="p-3 flex flex-col flex-1">
-          <p className="text-[11px] text-gray-400 mb-0.5">{product.brand}</p>
-          <p className={`text-gray-800 font-medium leading-snug flex-1 ${compact ? 'text-xs' : 'text-sm'}`}>
+          <p className="text-xs text-gray-500 mb-0.5">{product.brand}</p>
+          <p className={`text-ink font-medium leading-snug flex-1 line-clamp-2 ${compact ? 'text-xs' : 'text-sm'}`}>
             {product.name}
           </p>
 
-          <div className="mt-2">
-            {/* Preço original riscado + % OFF */}
-            {product.originalPrice && (
-              <div className="flex items-center gap-1.5 mb-0.5">
-                <span className="text-[11px] text-gray-400 line-through">
+          <div className="mt-3 flex items-end justify-between gap-2">
+            <div className={product.isOffer ? 'bg-yolk-300 text-leaf-900 rounded-lg px-2 pt-1 pb-1.5 -ml-0.5' : 'text-ink'}>
+              {product.originalPrice && (
+                <span className="block text-[11px] text-current/60 line-through tabular-nums mb-0.5">
                   {formatCurrency(product.originalPrice)}
                 </span>
-                <span className="text-[11px] font-bold text-red-600">
-                  {product.discountPercent}% OFF
-                </span>
+              )}
+              <Price value={product.price} unit={product.unit} size={compact ? 'sm' : 'md'} />
+            </div>
+
+            {qty === 0 ? (
+              <button
+                onClick={handleAdd}
+                className={`w-9 h-9 flex-shrink-0 rounded-xl text-white flex items-center justify-center transition-colors duration-200 ${
+                  justAdded ? 'bg-leaf-500' : 'bg-leaf-700 hover:bg-leaf-800'
+                }`}
+                aria-label={`Adicionar ${product.name} ao carrinho`}
+              >
+                {justAdded ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+              </button>
+            ) : (
+              <div className="flex items-center bg-leaf-700 rounded-xl p-0.5 flex-shrink-0">
+                <button
+                  onClick={handleDecrease}
+                  className="w-7 h-8 rounded-lg text-white flex items-center justify-center hover:bg-leaf-800 transition-colors"
+                  aria-label="Diminuir quantidade"
+                >
+                  <Minus className="w-3.5 h-3.5" />
+                </button>
+                <span className="text-white text-sm font-bold min-w-[1.25rem] text-center tabular-nums" aria-live="polite">{qty}</span>
+                <button
+                  onClick={handleIncrease}
+                  className="w-7 h-8 rounded-lg text-white flex items-center justify-center hover:bg-leaf-800 transition-colors"
+                  aria-label="Aumentar quantidade"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                </button>
               </div>
             )}
-
-            {/* Preço + botão */}
-            <div className="flex items-end justify-between gap-1">
-              <div className="leading-none">
-                <span className={`font-extrabold text-gray-900 ${compact ? 'text-base' : 'text-lg'}`}>
-                  {formatCurrency(product.price)}
-                </span>
-                <span className="text-[11px] text-gray-400 ml-0.5">/{product.unit}</span>
-              </div>
-
-              {qty === 0 ? (
-                <button
-                  onClick={handleAdd}
-                  className={`w-8 h-8 flex-shrink-0 rounded-full text-white flex items-center justify-center transition-all duration-200 shadow-sm ${
-                    justAdded
-                      ? 'bg-green-500 scale-110'
-                      : 'bg-[#1565C0] hover:bg-[#0d47a1] hover:scale-110'
-                  }`}
-                  aria-label="Adicionar ao carrinho"
-                >
-                  {justAdded ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
-                </button>
-              ) : (
-                <div className="flex items-center gap-0.5 bg-[#1565C0] rounded-full px-1 py-0.5 flex-shrink-0">
-                  <button
-                    onClick={handleDecrease}
-                    className="w-6 h-6 rounded-full text-white flex items-center justify-center hover:bg-[#0d47a1] transition-colors"
-                  >
-                    <Minus className="w-3 h-3" />
-                  </button>
-                  <span className="text-white text-xs font-bold min-w-[1.25rem] text-center">{qty}</span>
-                  <button
-                    onClick={handleIncrease}
-                    className="w-6 h-6 rounded-full text-white flex items-center justify-center hover:bg-[#0d47a1] transition-colors"
-                  >
-                    <Plus className="w-3 h-3" />
-                  </button>
-                </div>
-              )}
-            </div>
           </div>
         </div>
 

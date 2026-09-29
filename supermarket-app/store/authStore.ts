@@ -73,6 +73,14 @@ export const useAuthStore = create<AuthStore>()(
       openRegister: () => set({ isRegisterOpen: true, isLoginOpen: false }),
       closeRegister: () => set({ isRegisterOpen: false }),
     }),
-    { name: 'auth-storage' }
+    {
+      name: 'auth-storage',
+      // Só o usuário vai para o localStorage; modais abertos não.
+      partialize: s => ({ user: s.user }),
+      merge: (persisted, current) => ({
+        ...current,
+        user: (persisted as Partial<AuthStore> | undefined)?.user ?? current.user,
+      }),
+    }
   )
 )

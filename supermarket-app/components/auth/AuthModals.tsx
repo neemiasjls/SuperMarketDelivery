@@ -1,7 +1,11 @@
 'use client'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { X, Eye, EyeOff, Loader2, Check, Circle } from 'lucide-react'
 import { useAuthStore } from '@/store/authStore'
+import { Logo } from '@/components/ui/Logo'
+
+const inputCls = 'w-full h-12 bg-white border border-gray-300 rounded-xl px-3.5 text-[15px] text-ink placeholder:text-gray-400 focus:outline-none focus:border-leaf-600 focus:ring-4 focus:ring-leaf-100 transition-shadow'
+const labelCls = 'block text-sm font-medium text-gray-700 mb-1.5'
 
 export function AuthModals() {
   const { isLoginOpen, isRegisterOpen, closeLogin, closeRegister, login, register, openRegister, openLogin } = useAuthStore()
@@ -41,11 +45,11 @@ function formatPhone(value: string): string {
 
 function PasswordChecklist({ password }: { password: string }) {
   return (
-    <ul className="mt-2 grid grid-cols-1 gap-1" aria-label="Requisitos da senha">
+    <ul id="password-rules" className="mt-2 grid grid-cols-1 gap-1" aria-label="Requisitos da senha">
       {PASSWORD_RULES.map(rule => {
         const ok = rule.test(password)
         return (
-          <li key={rule.key} className={`flex items-center gap-2 text-xs transition-colors ${ok ? 'text-green-600' : 'text-gray-400'}`}>
+          <li key={rule.key} className={`flex items-center gap-2 text-xs transition-colors ${ok ? 'text-leaf-700' : 'text-gray-500'}`}>
             {ok
               ? <Check className="w-3.5 h-3.5 flex-shrink-0" />
               : <Circle className="w-3.5 h-3.5 flex-shrink-0" />}
@@ -82,40 +86,40 @@ function LoginModal({ onClose, onRegister, onLogin }: {
   return (
     <ModalWrapper onClose={onClose}>
       <BrandMark />
-      <h2 className="text-xl font-bold text-gray-800 mb-1">Entrar na sua conta</h2>
-      <p className="text-sm text-gray-500 mb-6">Acesse ofertas exclusivas e acompanhe seus pedidos.</p>
+      <h2 id="auth-title" className="text-2xl font-bold text-ink mb-1">Entrar na sua conta</h2>
+      <p className="text-gray-500 mb-6">Acompanhe seus pedidos e use seus endereços salvos.</p>
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">E-mail</label>
+        <label className="block">
+          <span className={labelCls}>E-mail</span>
           <input type="email" value={email} onChange={e => setEmail(e.target.value)}
             autoComplete="email"
             placeholder="seu@email.com"
-            className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-[#1565C0] focus:ring-1 focus:ring-[#1565C0]" />
-        </div>
+            className={inputCls} />
+        </label>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Senha</label>
+          <label htmlFor="login-password" className={labelCls}>Senha</label>
           <div className="relative">
-            <input type={showPw ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)}
+            <input id="login-password" type={showPw ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)}
               autoComplete="current-password"
               placeholder="Sua senha"
-              className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-[#1565C0] focus:ring-1 focus:ring-[#1565C0] pr-10" />
+              className={`${inputCls} pr-11`} />
             <button type="button" onClick={() => setShowPw(v => !v)}
               aria-label={showPw ? 'Ocultar senha' : 'Mostrar senha'}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors">
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg flex items-center justify-center text-gray-500 hover:text-ink hover:bg-gray-100 transition-colors">
               {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
           </div>
         </div>
-        {error && <p className="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2">{error}</p>}
+        {error && <p role="alert" className="text-sm text-tomato-700 bg-tomato-50 border border-tomato-100 rounded-xl px-3.5 py-2.5">{error}</p>}
         <button type="submit" disabled={loading}
-          className="w-full bg-[#1565C0] hover:bg-[#0d47a1] text-white font-bold py-3 rounded-full transition-colors flex items-center justify-center gap-2 disabled:opacity-70">
+          className="w-full h-12 bg-leaf-700 hover:bg-leaf-800 text-white font-semibold rounded-xl transition-colors flex items-center justify-center gap-2 disabled:opacity-70">
           {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-          {loading ? 'Entrando...' : 'Entrar'}
+          {loading ? 'Entrando…' : 'Entrar'}
         </button>
       </form>
       <p className="text-sm text-center text-gray-500 mt-4">
         Não tem conta?{' '}
-        <button onClick={onRegister} className="text-[#1565C0] font-bold hover:underline">Cadastre-se grátis</button>
+        <button onClick={onRegister} className="text-leaf-700 font-semibold underline-offset-4 hover:underline">Criar conta</button>
       </p>
     </ModalWrapper>
   )
@@ -165,51 +169,51 @@ function RegisterModal({ onClose, onLogin, onRegister }: {
   return (
     <ModalWrapper onClose={onClose}>
       <BrandMark />
-      <h2 className="text-xl font-bold text-gray-800 mb-1">Criar sua conta</h2>
-      <p className="text-sm text-gray-500 mb-6">Rápido, grátis e com benefícios exclusivos.</p>
+      <h2 id="auth-title" className="text-2xl font-bold text-ink mb-1">Criar sua conta</h2>
+      <p className="text-gray-500 mb-6">Leva menos de um minuto e agiliza suas próximas compras.</p>
       <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Nome completo</label>
+        <label className="block">
+          <span className={labelCls}>Nome completo</span>
           <input type="text" value={name} onChange={e => setName(e.target.value)}
             autoComplete="name" placeholder="João da Silva"
-            className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-[#1565C0] focus:ring-1 focus:ring-[#1565C0]" />
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">E-mail</label>
+            className={inputCls} />
+        </label>
+        <label className="block">
+          <span className={labelCls}>E-mail</span>
           <input type="email" value={email} onChange={e => setEmail(e.target.value)}
             autoComplete="email" placeholder="seu@email.com"
-            className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-[#1565C0] focus:ring-1 focus:ring-[#1565C0]" />
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Telefone/WhatsApp</label>
+            className={inputCls} />
+        </label>
+        <label className="block">
+          <span className={labelCls}>Telefone/WhatsApp</span>
           <input type="tel" value={phone} onChange={e => setPhone(formatPhone(e.target.value))}
             autoComplete="tel" placeholder="(11) 99999-0000"
-            className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-[#1565C0] focus:ring-1 focus:ring-[#1565C0]" />
-        </div>
+            className={inputCls} />
+        </label>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Senha</label>
+          <label htmlFor="register-password" className={labelCls}>Senha</label>
           <div className="relative">
-            <input type={showPw ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)}
+            <input id="register-password" type={showPw ? 'text' : 'password'} aria-describedby="password-rules" value={password} onChange={e => setPassword(e.target.value)}
               autoComplete="new-password" placeholder="Crie uma senha forte"
-              className="w-full border border-gray-300 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:border-[#1565C0] focus:ring-1 focus:ring-[#1565C0] pr-10" />
+              className={`${inputCls} pr-11`} />
             <button type="button" onClick={() => setShowPw(v => !v)}
               aria-label={showPw ? 'Ocultar senha' : 'Mostrar senha'}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors">
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg flex items-center justify-center text-gray-500 hover:text-ink hover:bg-gray-100 transition-colors">
               {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
           </div>
           <PasswordChecklist password={password} />
         </div>
-        {error && <p className="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2">{error}</p>}
+        {error && <p role="alert" className="text-sm text-tomato-700 bg-tomato-50 border border-tomato-100 rounded-xl px-3.5 py-2.5">{error}</p>}
         <button type="submit" disabled={loading}
-          className="w-full bg-[#1565C0] hover:bg-[#0d47a1] text-white font-bold py-3 rounded-full transition-colors flex items-center justify-center gap-2 disabled:opacity-70">
+          className="w-full h-12 bg-leaf-700 hover:bg-leaf-800 text-white font-semibold rounded-xl transition-colors flex items-center justify-center gap-2 disabled:opacity-70">
           {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-          {loading ? 'Criando conta...' : 'Criar conta grátis'}
+          {loading ? 'Criando conta…' : 'Criar conta'}
         </button>
       </form>
       <p className="text-sm text-center text-gray-500 mt-4">
         Já tem conta?{' '}
-        <button onClick={onLogin} className="text-[#1565C0] font-bold hover:underline">Entrar</button>
+        <button onClick={onLogin} className="text-leaf-700 font-semibold underline-offset-4 hover:underline">Entrar</button>
       </p>
     </ModalWrapper>
   )
@@ -217,25 +221,32 @@ function RegisterModal({ onClose, onLogin, onRegister }: {
 
 function BrandMark() {
   return (
-    <div className="flex items-center gap-2 mb-5">
-      <div className="inline-flex items-center gap-1.5 border border-gray-200 rounded-lg px-2.5 py-1 text-sm font-black">
-        <span className="text-[#1565C0]">SUPER</span>
-        <span className="w-px h-4 bg-gray-200" />
-        <span className="text-[#d32f2f]">MERCADO</span>
-      </div>
-    </div>
+    <Logo tone="dark" className="mb-6" />
   )
 }
 
 function ModalWrapper({ children, onClose }: { children: React.ReactNode; onClose: () => void }) {
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') onClose()
+    }
+    document.addEventListener('keydown', onKey)
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.body.style.overflow = ''
+    }
+  }, [onClose])
+
   return (
     <>
-      <div className="fixed inset-0 bg-black/50 z-50 backdrop-blur-sm" onClick={onClose} />
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
-        <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 pointer-events-auto relative max-h-[90vh] overflow-y-auto">
-          <button onClick={onClose}
-            className="absolute top-4 right-4 w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center transition-colors">
-            <X className="w-4 h-4 text-gray-500" />
+      <div aria-hidden className="fixed inset-0 bg-leaf-900/50 z-50 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 pointer-events-none">
+        <div role="dialog" aria-modal="true" aria-labelledby="auth-title"
+          className="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl w-full sm:max-w-md p-6 sm:p-8 pointer-events-auto relative max-h-[92vh] overflow-y-auto">
+          <button onClick={onClose} aria-label="Fechar"
+            className="absolute top-4 right-4 w-9 h-9 rounded-full hover:bg-gray-100 flex items-center justify-center transition-colors">
+            <X className="w-5 h-5 text-gray-500" />
           </button>
           {children}
         </div>

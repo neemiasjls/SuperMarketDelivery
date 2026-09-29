@@ -88,6 +88,14 @@ export const useCartStore = create<CartStore>()(
       getItemCount: () =>
         get().items.reduce((sum, i) => sum + i.quantity, 0),
     }),
-    { name: 'cart-storage' }
+    {
+      name: 'cart-storage',
+      // Só os itens vão para o localStorage; abrir/fechar é estado de tela.
+      partialize: s => ({ items: s.items }),
+      merge: (persisted, current) => ({
+        ...current,
+        items: (persisted as Partial<CartStore> | undefined)?.items ?? current.items,
+      }),
+    }
   )
 )

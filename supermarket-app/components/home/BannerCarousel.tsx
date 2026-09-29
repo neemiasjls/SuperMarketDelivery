@@ -5,6 +5,7 @@ import Image from 'next/image'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Banner } from '@/types'
 import { cn } from '@/lib/utils'
+import { Price } from '@/components/ui/Price'
 
 interface BannerCarouselProps {
   banners: Banner[]
@@ -12,13 +13,15 @@ interface BannerCarouselProps {
 
 export function BannerCarousel({ banners }: BannerCarouselProps) {
   const [current, setCurrent] = useState(0)
+  const [paused, setPaused] = useState(false)
 
   useEffect(() => {
+    if (paused) return
     const timer = setInterval(() => {
       setCurrent(i => (i + 1) % banners.length)
-    }, 5000)
+    }, 6000)
     return () => clearInterval(timer)
-  }, [banners.length])
+  }, [banners.length, paused])
 
   function prev() {
     setCurrent(i => (i - 1 + banners.length) % banners.length)
@@ -28,67 +31,117 @@ export function BannerCarousel({ banners }: BannerCarouselProps) {
     setCurrent(i => (i + 1) % banners.length)
   }
 
+  const active = banners[current]
+
   return (
-    <div className="relative w-full rounded-xl overflow-hidden group" style={{ height: '280px' }}>
-      {banners.map((banner, idx) => (
-        <Link
-          key={banner.id}
-          href={banner.link}
-          className={cn(
-            'absolute inset-0 transition-opacity duration-700',
-            idx === current ? 'opacity-100 z-10' : 'opacity-0 z-0'
-          )}
-        >
-          <div
-            className="absolute inset-0 flex flex-col justify-center px-12 z-10"
-            style={{ background: `linear-gradient(to right, ${banner.bgColor}ee, ${banner.bgColor}88, transparent)` }}
-          >
-            <h2 className="text-3xl font-extrabold text-white mb-2 drop-shadow">{banner.title}</h2>
-            {banner.subtitle && (
-              <p className="text-white/90 text-lg">{banner.subtitle}</p>
-            )}
-            <button className="mt-4 w-fit bg-white text-gray-800 font-bold px-5 py-2 rounded-full text-sm hover:bg-gray-100 transition-colors">
-              Ver ofertas
+    <section
+      aria-roledescription="carrossel"
+      aria-label="Destaques da loja"
+      className="relative w-full rounded-3xl overflow-hidden transition-colors duration-700"
+      style={{ backgroundColor: active.bgColor }}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+    >
+      <div className="grid md:grid-cols-[1fr_1.15fr] min-h-[360px] md:min-h-[340px]">
+
+        {/* Texto */}
+        <div className="relative z-10 flex flex-col justify-center gap-4 px-6 py-8 md:px-12 order-2 md:order-1">
+          {banners.map((banner, idx) => (
+            <div
+              key={banner.id}
+              aria-hidden={idx !== current}
+              className={cn(
+                'transition-all duration-500',
+                idx === current ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2 absolute pointer-events-none'
+              )}
+            >
+              <h2 className="font-display text-white font-extrabold text-4xl md:text-5xl leading-[1.02] max-w-[14ch]">
+                {banner.title}
+              </h2>
+              {banner.subtitle && (
+                <p className="mt-3 text-white/75 text-base md:text-lg max-w-[38ch] leading-relaxed">
+                  {banner.subtitle}
+                </p>
+              )}
+              <Link
+                href={banner.link}
+                tabIndex={idx === current ? 0 : -1}
+                className="mt-6 inline-flex items-center h-12 px-6 rounded-xl bg-yolk-400 hover:bg-yolk-300 text-leaf-900 font-semibold transition-colors"
+              >
+                {banner.cta ?? 'Ver ofertas'}
+              </Link>
+            </div>
+          ))}
+
+          {/* Controles */}
+          <div className="flex items-center gap-3 mt-2">
+            <button
+              onClick={prev}
+              className="w-9 h-9 rounded-full border border-white/25 text-white flex items-center justify-center hover:bg-white/10 transition-colors"
+              aria-label="Destaque anterior"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <div className="flex gap-1.5">
+              {banners.map((b, idx) => (
+                <button
+                  key={b.id}
+                  onClick={() => setCurrent(idx)}
+                  className={cn(
+                    'h-1.5 rounded-full transition-all duration-300',
+                    idx === current ? 'w-8 bg-yolk-400' : 'w-3 bg-white/30 hover:bg-white/60'
+                  )}
+                  aria-label={`Ir para destaque ${idx + 1}: ${b.title}`}
+                  aria-current={idx === current}
+                />
+              ))}
+            </div>
+            <button
+              onClick={next}
+              className="w-9 h-9 rounded-full border border-white/25 text-white flex items-center justify-center hover:bg-white/10 transition-colors"
+              aria-label="Próximo destaque"
+            >
+              <ChevronRight className="w-4 h-4" />
             </button>
           </div>
-          <Image
-            src={banner.image}
-            alt={banner.title}
-            fill
-            className="object-cover"
-            priority={idx === 0}
-          />
-        </Link>
-      ))}
+        </div>
 
-      <button
-        onClick={prev}
-        className="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/80 backdrop-blur-sm shadow flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-white"
-        aria-label="Banner anterior"
-      >
-        <ChevronLeft className="w-5 h-5 text-gray-700" />
-      </button>
-      <button
-        onClick={next}
-        className="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-white/80 backdrop-blur-sm shadow flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-white"
-        aria-label="Próximo banner"
-      >
-        <ChevronRight className="w-5 h-5 text-gray-700" />
-      </button>
+        {/* Foto + etiqueta */}
+        <div className="relative order-1 md:order-2 h-52 md:h-auto md:m-3 md:rounded-[20px] overflow-hidden">
+          {banners.map((banner, idx) => (
+            <Image
+              key={banner.id}
+              src={banner.image}
+              alt=""
+              fill
+              sizes="(max-width: 768px) 100vw, 55vw"
+              className={cn(
+                'object-cover transition-opacity duration-700',
+                idx === current ? 'opacity-100' : 'opacity-0'
+              )}
+              priority={idx === 0}
+            />
+          ))}
 
-      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex gap-1.5">
-        {banners.map((_, idx) => (
-          <button
-            key={idx}
-            onClick={() => setCurrent(idx)}
-            className={cn(
-              'rounded-full transition-all',
-              idx === current ? 'w-6 h-2 bg-white' : 'w-2 h-2 bg-white/60'
-            )}
-            aria-label={`Banner ${idx + 1}`}
-          />
-        ))}
+          {active.highlight && (
+            <Link
+              key={active.id}
+              href={active.link}
+              tabIndex={-1}
+              className="absolute right-4 bottom-4 md:right-6 md:bottom-6 -rotate-3 hover:rotate-0 transition-transform"
+            >
+              <span className="relative block bg-yolk-400 text-leaf-900 rounded-xl pl-7 pr-5 py-3 shadow-[0_12px_24px_-8px_rgba(0,0,0,0.45)]">
+                {/* furinho da etiqueta */}
+                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-leaf-900/25" />
+                <span className="block text-xs font-semibold mb-1">{active.highlight.name}</span>
+                <Price value={active.highlight.price} unit={active.highlight.unit} size="lg" />
+              </span>
+            </Link>
+          )}
+        </div>
       </div>
-    </div>
+    </section>
   )
 }

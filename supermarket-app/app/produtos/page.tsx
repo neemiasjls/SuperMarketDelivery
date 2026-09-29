@@ -4,7 +4,7 @@ import { useSearchParams } from 'next/navigation'
 import { Suspense } from 'react'
 import { products } from '@/data/products'
 import { ProductCard } from '@/components/product/ProductCard'
-import { SlidersHorizontal, X, ChevronDown, Search } from 'lucide-react'
+import { SlidersHorizontal, X, Search } from 'lucide-react'
 import { departments } from '@/data/departments'
 
 function ProductsContent() {
@@ -47,165 +47,118 @@ function ProductsContent() {
 
   const hasFilters = search || selectedDept || onlyOffers || sortBy !== 'relevance'
 
+  const sortOptions = [
+    { value: 'relevance',  label: 'Relevância' },
+    { value: 'price-asc',  label: 'Menor preço' },
+    { value: 'price-desc', label: 'Maior preço' },
+    { value: 'discount',   label: 'Maior desconto' },
+    { value: 'name-asc',   label: 'Nome, de A a Z' },
+  ]
+
   return (
-    <div className="max-w-7xl mx-auto px-4 py-6">
-      <div className="flex flex-col md:flex-row gap-6">
-        {/* Filtros Sidebar */}
-        <aside className={`w-full md:w-64 flex-shrink-0 ${filtersOpen ? 'block' : 'hidden md:block'}`}>
-          <div className="bg-white rounded-xl border border-gray-200 p-5 sticky top-36">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-bold text-gray-800">Filtros</h3>
-              {hasFilters && (
-                <button onClick={clearFilters} className="text-xs text-red-500 hover:text-red-700 flex items-center gap-1">
-                  <X className="w-3 h-3" /> Limpar
-                </button>
-              )}
+    <div className="max-w-7xl mx-auto px-4 py-8">
+      <header className="mb-6">
+        <h1 className="text-3xl md:text-4xl font-extrabold text-ink">
+          {search ? <>Resultados para &ldquo;{search}&rdquo;</> : 'Todos os produtos'}
+        </h1>
+        <p className="mt-1 text-gray-500">
+          {filtered.length} {filtered.length === 1 ? 'produto' : 'produtos'}
+          {selectedDept && <> em {departments.find(d => d.slug === selectedDept)?.name}</>}
+          {onlyOffers && ' com desconto'}
+        </p>
+      </header>
+
+      <div className="flex flex-col md:flex-row gap-6 md:gap-8">
+        {/* Filtros */}
+        <aside className={`w-full md:w-56 flex-shrink-0 ${filtersOpen ? 'block' : 'hidden md:block'}`}>
+          <div className="md:sticky md:top-32 space-y-6">
+            <div>
+              <h2 className="text-base font-bold text-ink mb-2">Departamento</h2>
+              <ul className="space-y-0.5">
+                {[{ slug: '', name: 'Todos' }, ...departments].map(d => {
+                  const active = selectedDept === d.slug
+                  return (
+                    <li key={d.slug || 'todos'}>
+                      <button
+                        onClick={() => setSelectedDept(d.slug)}
+                        aria-pressed={active}
+                        className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${
+                          active ? 'bg-leaf-700 text-white font-medium' : 'text-gray-600 hover:bg-white hover:text-leaf-800'
+                        }`}
+                      >
+                        {d.name}
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
             </div>
 
-            {/* Departamento */}
-            <div className="mb-5">
-              <p className="text-sm font-semibold text-gray-700 mb-2">Departamento</p>
-              <div className="space-y-1 max-h-56 overflow-y-auto">
-                <label className="flex items-center gap-2 cursor-pointer text-sm text-gray-600 hover:text-[#1565C0]">
-                  <input
-                    type="radio"
-                    name="dept"
-                    checked={selectedDept === ''}
-                    onChange={() => setSelectedDept('')}
-                    className="accent-blue-600"
-                  />
-                  Todos
-                </label>
-                {departments.map(d => (
-                  <label key={d.id} className="flex items-center gap-2 cursor-pointer text-sm text-gray-600 hover:text-[#1565C0]">
-                    <input
-                      type="radio"
-                      name="dept"
-                      checked={selectedDept === d.slug}
-                      onChange={() => setSelectedDept(d.slug)}
-                      className="accent-blue-600"
-                    />
-                    {d.name}
-                  </label>
-                ))}
-              </div>
-            </div>
+            <label className="flex items-center justify-between gap-3 bg-white border border-gray-200/70 rounded-xl px-3 py-3 cursor-pointer">
+              <span className="text-sm font-medium text-ink">Só ofertas</span>
+              <input
+                type="checkbox"
+                checked={onlyOffers}
+                onChange={e => setOnlyOffers(e.target.checked)}
+                className="peer sr-only"
+              />
+              <span aria-hidden className="relative w-10 h-6 rounded-full bg-gray-300 peer-checked:bg-tomato-500 transition-colors after:absolute after:top-1 after:left-1 after:w-4 after:h-4 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-4 peer-focus-visible:ring-2 peer-focus-visible:ring-leaf-600 peer-focus-visible:ring-offset-2" />
+            </label>
 
-            {/* Só ofertas */}
-            <div className="mb-5 pt-4 border-t border-gray-100">
-              <label className="flex items-center gap-2 cursor-pointer text-sm font-medium text-gray-700">
-                <input
-                  type="checkbox"
-                  checked={onlyOffers}
-                  onChange={e => setOnlyOffers(e.target.checked)}
-                  className="w-4 h-4 accent-blue-600 rounded"
-                />
-                Somente ofertas
-              </label>
-            </div>
-
-            {/* Ordenação */}
-            <div className="pt-4 border-t border-gray-100">
-              <p className="text-sm font-semibold text-gray-700 mb-2">Ordenar por</p>
-              <div className="space-y-1">
-                {[
-                  { value: 'relevance', label: 'Relevância' },
-                  { value: 'price-asc', label: 'Menor preço' },
-                  { value: 'price-desc', label: 'Maior preço' },
-                  { value: 'name-asc', label: 'A-Z' },
-                  { value: 'discount', label: 'Maior desconto' },
-                ].map(opt => (
-                  <label key={opt.value} className="flex items-center gap-2 cursor-pointer text-sm text-gray-600 hover:text-[#1565C0]">
-                    <input
-                      type="radio"
-                      name="sort"
-                      checked={sortBy === opt.value}
-                      onChange={() => setSortBy(opt.value)}
-                      className="accent-blue-600"
-                    />
-                    {opt.label}
-                  </label>
-                ))}
-              </div>
-            </div>
+            {hasFilters && (
+              <button onClick={clearFilters} className="flex items-center gap-1.5 text-sm text-gray-600 hover:text-tomato-600 transition-colors">
+                <X className="w-4 h-4" /> Limpar filtros
+              </button>
+            )}
           </div>
         </aside>
 
         {/* Conteúdo */}
-        <div className="flex-1">
-          {/* Barra de busca e toggle filtros mobile */}
-          <div className="flex gap-3 mb-5">
+        <div className="flex-1 min-w-0">
+          <div className="flex gap-2 mb-5">
             <div className="flex-1 relative">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
               <input
-                type="text"
+                type="search"
+                aria-label="Filtrar produtos"
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                placeholder="Buscar produtos..."
-                className="w-full border border-gray-300 rounded-full px-4 py-2.5 text-sm focus:outline-none focus:border-[#1565C0] focus:ring-1 focus:ring-[#1565C0]"
+                placeholder="Filtrar nesta lista"
+                className="w-full h-11 bg-white border border-gray-200 rounded-xl pl-10 pr-10 text-sm focus:outline-none focus:border-leaf-600 focus:ring-4 focus:ring-leaf-100"
               />
               {search && (
-                <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400">
+                <button onClick={() => setSearch('')} aria-label="Limpar busca" className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                   <X className="w-4 h-4" />
                 </button>
               )}
             </div>
             <button
               onClick={() => setFiltersOpen(v => !v)}
-              className="md:hidden flex items-center gap-2 border border-gray-300 rounded-full px-4 py-2.5 text-sm text-gray-600 hover:border-blue-400"
+              aria-expanded={filtersOpen}
+              className="md:hidden flex items-center gap-2 h-11 bg-white border border-gray-200 rounded-xl px-4 text-sm text-gray-700"
             >
               <SlidersHorizontal className="w-4 h-4" />
               Filtros
             </button>
-            <div className="hidden md:flex items-center gap-2">
-              <select
-                value={sortBy}
-                onChange={e => setSortBy(e.target.value)}
-                className="border border-gray-300 rounded-full px-4 py-2.5 text-sm focus:outline-none focus:border-[#1565C0] bg-white"
-              >
-                <option value="relevance">Relevância</option>
-                <option value="price-asc">Menor preço</option>
-                <option value="price-desc">Maior preço</option>
-                <option value="name-asc">A-Z</option>
-                <option value="discount">Maior desconto</option>
-              </select>
-            </div>
+            <label className="sr-only" htmlFor="ordenar">Ordenar por</label>
+            <select
+              id="ordenar"
+              value={sortBy}
+              onChange={e => setSortBy(e.target.value)}
+              className="h-11 bg-white border border-gray-200 rounded-xl px-3 text-sm text-gray-700 focus:outline-none focus:border-leaf-600 focus:ring-4 focus:ring-leaf-100"
+            >
+              {sortOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
           </div>
 
-          {/* Contagem e chips */}
-          <div className="flex items-center justify-between mb-4">
-            <p className="text-sm text-gray-500">
-              <strong className="text-gray-800">{filtered.length}</strong> produtos encontrados
-              {search && <span> para <strong>&quot;{search}&quot;</strong></span>}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {selectedDept && (
-                <button
-                  onClick={() => setSelectedDept('')}
-                  className="flex items-center gap-1 bg-blue-100 text-blue-800 text-xs px-3 py-1 rounded-full hover:bg-blue-200"
-                >
-                  {departments.find(d => d.slug === selectedDept)?.name}
-                  <X className="w-3 h-3" />
-                </button>
-              )}
-              {onlyOffers && (
-                <button
-                  onClick={() => setOnlyOffers(false)}
-                  className="flex items-center gap-1 bg-red-100 text-red-700 text-xs px-3 py-1 rounded-full hover:bg-red-200"
-                >
-                  Só ofertas <X className="w-3 h-3" />
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Grid */}
           {filtered.length === 0 ? (
-            <div className="text-center py-20">
-              <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-slate-100 text-slate-400 mb-4">
-                <Search className="w-8 h-8" />
+            <div className="text-center py-20 bg-white rounded-3xl border border-gray-200/70">
+              <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-leaf-50 text-leaf-700 mb-4">
+                <Search className="w-6 h-6" />
               </div>
-              <p className="text-gray-500 text-lg">Nenhum produto encontrado.</p>
-              <button onClick={clearFilters} className="mt-4 text-[#1565C0] hover:underline text-sm">
+              <p className="text-lg font-semibold text-ink">Nada encontrado com esses filtros</p>
+              <p className="mt-1 text-gray-500">Confira a grafia ou tente um termo mais simples, como &ldquo;arroz&rdquo;.</p>
+              <button onClick={clearFilters} className="mt-5 h-11 px-5 rounded-xl bg-leaf-700 hover:bg-leaf-800 text-white text-sm font-semibold transition-colors">
                 Limpar filtros
               </button>
             </div>

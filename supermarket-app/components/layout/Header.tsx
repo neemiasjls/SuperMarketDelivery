@@ -9,6 +9,7 @@ import { Product } from '@/types'
 import { formatCurrency } from '@/lib/utils'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
+import { Logo } from '@/components/ui/Logo'
 
 export function Header() {
   const router = useRouter()
@@ -57,29 +58,26 @@ export function Header() {
   const total = mounted ? getTotal() : 0
 
   return (
-    <header className="bg-[#1565C0] sticky top-0 z-50 shadow-lg">
-      <div className="max-w-7xl mx-auto px-4 py-3 flex items-center gap-4">
+    <header className="bg-leaf-800">
+      <div className="max-w-7xl mx-auto px-4 py-3 md:py-0 md:h-[68px] flex flex-wrap md:flex-nowrap items-center gap-x-3 md:gap-x-4 gap-y-3">
 
         {/* Logo */}
-        <Link href="/" className="flex-shrink-0">
-          <div className="bg-white rounded-lg px-3 py-2 flex items-center gap-1.5 shadow-sm">
-            <span className="text-[#1565C0] font-black text-xl leading-none tracking-tight">SUPER</span>
-            <span className="w-px h-6 bg-gray-200" />
-            <span className="text-[#d32f2f] font-black text-xl leading-none tracking-tight">MERCADO</span>
-          </div>
+        <Link href="/" className="flex-shrink-0" aria-label="Supermercado, página inicial">
+          <Logo showTagline />
         </Link>
 
         {/* Busca */}
-        <div ref={searchRef} className="flex-1 relative">
+        <div ref={searchRef} role="search" className="order-last md:order-none basis-full md:basis-auto flex-1 relative">
           <form onSubmit={handleSearch}>
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-leaf-600" />
               <input
-                type="text"
+                type="search"
+                aria-label="Buscar produtos"
                 value={query}
                 onChange={e => setQuery(e.target.value)}
-                placeholder="O que você precisa?"
-                className="w-full pl-9 pr-10 py-2.5 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-300 bg-white border-0 shadow-sm"
+                placeholder="Buscar arroz, banana, picanha…"
+                className="w-full pl-10 pr-10 h-11 rounded-xl text-sm text-ink placeholder:text-gray-400 focus:outline-none focus:ring-4 focus:ring-yolk-300/60 bg-white border-0"
               />
               {query && (
                 <button type="button" onClick={() => { setQuery(''); setShowResults(false) }}
@@ -96,19 +94,19 @@ export function Header() {
               {results.map(p => (
                 <button key={p.id}
                   onClick={() => { setShowResults(false); setQuery(''); router.push(`/produto/${p.slug}`) }}
-                  className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-blue-50 transition-colors text-left">
+                  className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-leaf-50 transition-colors text-left">
                   <div className="w-10 h-10 relative flex-shrink-0 bg-gray-100 rounded-lg overflow-hidden">
                     <Image src={p.image} alt={p.name} fill className="object-contain p-1" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm text-gray-800 truncate font-medium">{p.name}</p>
+                    <p className="text-sm text-ink truncate font-medium">{p.name}</p>
                     <p className="text-xs text-gray-400">{p.category}</p>
                   </div>
-                  <span className="text-sm font-bold text-[#1565C0] flex-shrink-0">{formatCurrency(p.price)}</span>
+                  <span className="text-sm font-bold text-leaf-700 flex-shrink-0">{formatCurrency(p.price)}</span>
                 </button>
               ))}
               <button onClick={handleSearch as unknown as React.MouseEventHandler}
-                className="w-full text-center text-sm text-[#1565C0] font-semibold py-3 hover:bg-blue-50 border-t border-gray-100">
+                className="w-full text-center text-sm text-leaf-700 font-semibold py-3 hover:bg-leaf-50 border-t border-gray-100">
                 Ver todos os resultados para &ldquo;{query}&rdquo;
               </button>
             </div>
@@ -124,12 +122,12 @@ export function Header() {
         </div>
 
         {/* Usuário */}
-        <div ref={userMenuRef} className="relative flex-shrink-0">
+        <div ref={userMenuRef} className="relative flex-shrink-0 ml-auto md:ml-0">
           {mounted && user ? (
             <>
               <button onClick={() => setShowUserMenu(v => !v)}
-                className="flex items-center gap-2 text-white hover:text-blue-200 transition-colors">
-                <div className="w-9 h-9 rounded-full bg-white/20 border-2 border-white/30 flex items-center justify-center font-black text-base">
+                className="flex items-center gap-2 text-white hover:text-leaf-100 transition-colors">
+                <div className="w-9 h-9 rounded-full bg-leaf-600 flex items-center justify-center font-display font-bold text-base">
                   {user.name[0].toUpperCase()}
                 </div>
                 <span className="hidden lg:block text-sm font-medium max-w-24 truncate">
@@ -139,48 +137,54 @@ export function Header() {
               {showUserMenu && (
                 <div className="absolute right-0 top-full mt-2 w-52 bg-white rounded-xl shadow-2xl border border-gray-100 py-2 z-50">
                   <div className="px-4 py-2 border-b border-gray-100 mb-1">
-                    <p className="text-sm font-bold text-gray-800 truncate">{user.name}</p>
+                    <p className="text-sm font-bold text-ink truncate">{user.name}</p>
                     <p className="text-xs text-gray-400 truncate">{user.email}</p>
                   </div>
                   <Link href="/minha-conta" onClick={() => setShowUserMenu(false)}
-                    className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:bg-blue-50 hover:text-[#1565C0] transition-colors">
+                    className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:bg-leaf-50 hover:text-leaf-700 transition-colors">
                     <User className="w-4 h-4" /> Minha Conta
                   </Link>
                   <Link href="/meus-pedidos" onClick={() => setShowUserMenu(false)}
-                    className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:bg-blue-50 hover:text-[#1565C0] transition-colors">
+                    className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:bg-leaf-50 hover:text-leaf-700 transition-colors">
                     <Package className="w-4 h-4" /> Meus Pedidos
                   </Link>
                   <hr className="my-1 border-gray-100" />
                   <button onClick={logout}
-                    className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition-colors">
+                    className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-tomato-600 hover:bg-tomato-50 transition-colors">
                     <LogOut className="w-4 h-4" /> Sair
                   </button>
                 </div>
               )}
             </>
           ) : (
-            <div className="flex flex-col items-end text-xs leading-tight">
-              <button onClick={openLogin} className="text-blue-100 hover:text-white font-medium transition-colors">
-                Olá, faça seu login
+            <>
+              <button onClick={openLogin} aria-label="Entrar na conta"
+                className="sm:hidden w-11 h-11 rounded-xl text-white hover:bg-leaf-700 flex items-center justify-center transition-colors">
+                <User className="w-5 h-5" />
               </button>
-              <button onClick={openRegister} className="text-white hover:text-blue-100 font-bold underline transition-colors">
-                ou cadastre-se
-              </button>
-            </div>
+              <div className="hidden sm:flex flex-col items-end text-xs leading-tight">
+                <button onClick={openLogin} className="text-white hover:text-yolk-300 font-semibold transition-colors">
+                  Entrar
+                </button>
+                <button onClick={openRegister} className="text-leaf-200 hover:text-white transition-colors">
+                  Criar conta
+                </button>
+              </div>
+            </>
           )}
         </div>
 
         {/* Carrinho */}
         <button onClick={toggleCart}
-          className="relative flex items-center gap-2 bg-[#d32f2f] hover:bg-[#b71c1c] text-white px-4 py-2.5 rounded-full transition-all flex-shrink-0 shadow-md hover:shadow-lg font-semibold text-sm">
+          className="relative flex items-center gap-2 bg-yolk-400 hover:bg-yolk-300 text-leaf-900 px-4 h-11 rounded-xl transition-colors flex-shrink-0 font-semibold text-sm">
           <ShoppingCart className="w-5 h-5" />
           <span className="hidden sm:block">Carrinho</span>
           {itemCount > 0 && (
             <>
-              <span className="absolute -top-2 -right-2 min-w-[1.25rem] h-5 bg-white text-[#d32f2f] border border-red-100 rounded-full text-xs font-black flex items-center justify-center px-1 shadow-sm">
+              <span className="absolute -top-2 -right-2 min-w-[1.25rem] h-5 bg-tomato-500 text-white ring-2 ring-leaf-800 rounded-full text-xs font-bold flex items-center justify-center px-1">
                 {itemCount > 99 ? '99+' : itemCount}
               </span>
-              <span className="hidden md:block font-bold">{formatCurrency(total)}</span>
+              <span className="hidden md:block font-bold tabular-nums">{formatCurrency(total)}</span>
             </>
           )}
         </button>
