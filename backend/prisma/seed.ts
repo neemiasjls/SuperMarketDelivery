@@ -3,10 +3,10 @@
 //      npm run seed -- --reset (regrava preço, estoque e dados do catálogo inicial)
 import 'dotenv/config'
 import bcrypt from 'bcryptjs'
-import { PrismaClient } from '@prisma/client'
+import { createPrismaClient } from '../src/data/prisma'
 import { catalog } from './catalog'
 
-const prisma = new PrismaClient()
+const prisma = createPrismaClient()
 const reset = process.argv.includes('--reset')
 const cents = (reais: number) => Math.round(reais * 100)
 

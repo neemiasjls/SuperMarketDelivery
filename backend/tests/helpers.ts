@@ -11,6 +11,9 @@ export const ORIGIN = 'http://localhost:5175'
 export const PASSWORD = 'Senha@Forte123'
 
 export async function resetDb(): Promise<void> {
+  // Trava: só apaga se a conexão estiver mesmo no schema de testes.
+  const [{ current_schema: schema }] = await prisma.$queryRaw<{ current_schema: string }[]>`SELECT current_schema()`
+  if (schema !== 'vitest') throw new Error(`resetDb recusado: schema atual é "${schema}", esperado "vitest"`)
   await prisma.$executeRawUnsafe(
     'TRUNCATE TABLE "audit_logs", "order_events", "order_items", "orders", "addresses", "users", "products" CASCADE',
   )
