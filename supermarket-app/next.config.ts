@@ -1,50 +1,37 @@
 import type { NextConfig } from 'next'
 
 const BACKEND_URL = process.env.BACKEND_INTERNAL_URL ?? 'http://localhost:5002'
+const isProd = process.env.NODE_ENV === 'production'
 
 const nextConfig: NextConfig = {
+  // Gera um servidor enxuto para rodar em container.
+  output: 'standalone',
+  poweredByHeader: false,
+
   images: {
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'images.unsplash.com',
-      },
-    ],
+    remotePatterns: [{ protocol: 'https', hostname: 'images.unsplash.com' }],
   },
 
-  // Proxy para o backend — usa variável de ambiente, não localhost hardcoded
+  // O navegador fala só com o próprio site; o Next repassa /api ao backend.
+  // Assim o cookie de sessão é do mesmo site e a API não fica exposta a outras origens.
   async rewrites() {
-    return [
-      {
-        source:      '/api/:path*',
-        destination: `${BACKEND_URL}/api/:path*`,
-      },
-    ]
+    return [{ source: '/api/:path*', destination: `${BACKEND_URL}/api/:path*` }]
   },
 
-  // Headers de segurança
+  // A Content Security Policy fica em proxy.ts (precisa de um nonce por requisição).
   async headers() {
     return [
       {
         source: '/(.*)',
         headers: [
-          { key: 'X-Content-Type-Options',    value: 'nosniff' },
-          { key: 'X-Frame-Options',            value: 'DENY' },
-          { key: 'X-XSS-Protection',           value: '1; mode=block' },
-          { key: 'Referrer-Policy',            value: 'strict-origin-when-cross-origin' },
-          { key: 'Permissions-Policy',         value: 'camera=(), microphone=(), geolocation=()' },
-          {
-            key: 'Content-Security-Policy',
-            value: [
-              "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' 'unsafe-eval'",   // Next.js precisa disso em dev
-              "style-src 'self' 'unsafe-inline'",
-              "img-src 'self' data: blob: https://images.unsplash.com",
-              "font-src 'self'",
-              "connect-src 'self' http://localhost:5002 https://wa.me https://www.instagram.com",
-              "frame-ancestors 'none'",
-            ].join('; '),
-          },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()' },
+          ...(isProd
+            ? [{ key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' }]
+            : []),
         ],
       },
     ]
