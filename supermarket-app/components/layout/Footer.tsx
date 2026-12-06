@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { Phone, Mail, MapPin, Clock } from 'lucide-react'
 import { Logo } from '@/components/ui/Logo'
+import { FREE_SHIPPING_THRESHOLD } from '@/lib/shop'
+import { formatCurrency } from '@/lib/utils'
 
 function InstagramIcon({ className }: { className?: string }) {
   return (
@@ -68,7 +70,7 @@ export function Footer() {
               </li>
               <li className="flex items-center gap-2.5 text-gray-600">
                 <Clock className="w-3.5 h-3.5 flex-shrink-0 text-gray-500" />
-                <span className="text-xs">Seg–Sáb: 7h às 20h · Dom: 7h às 12h</span>
+                <span className="text-xs">Seg a sáb, 7h às 20h. Dom, 7h às 12h.</span>
               </li>
             </ul>
 
@@ -120,6 +122,7 @@ export function Footer() {
                 { href: '/como-comprar',   label: 'Como comprar' },
                 { href: '/entrega',        label: 'Política de entrega' },
                 { href: '/privacidade',    label: 'Privacidade' },
+                { href: '/termos',         label: 'Termos de uso' },
                 { href: '/contato',        label: 'Fale conosco' },
               ].map(l => (
                 <li key={l.href}>
@@ -137,7 +140,7 @@ export function Footer() {
             <h3 className="text-base font-bold text-ink mb-4">Entrega</h3>
             <p className="text-xs text-gray-500 leading-relaxed mb-5">
               Delivery em Vila Aurora e região.<br />
-              Frete grátis acima de R$ 150.
+              Frete grátis a partir de {formatCurrency(FREE_SHIPPING_THRESHOLD)}.
             </p>
 
             {/* WhatsApp CTA */}
@@ -161,7 +164,7 @@ export function Footer() {
       <div className="border-t border-gray-200">
         <div className="max-w-7xl mx-auto px-4 py-5 flex flex-col md:flex-row items-center justify-between gap-2">
           <p className="text-xs text-gray-500">
-            © 2026 Supermercado · Comércio de Alimentos Ltda · Vila Aurora/SP
+            © 2026 Supermercado Vila Aurora. Loja fictícia de demonstração.
           </p>
           <p className="text-xs text-gray-500">
             Proibida a venda de bebidas alcoólicas para menores de 18 anos. Lei nº 8.069/90.
