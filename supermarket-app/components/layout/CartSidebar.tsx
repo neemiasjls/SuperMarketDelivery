@@ -1,13 +1,18 @@
 'use client'
-import { X, Minus, Plus, ShoppingBag, Trash2, CheckCircle, MessageCircle } from 'lucide-react'
+import { X, Minus, Plus, ShoppingBag, Trash2, CheckCircle } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useCartStore } from '@/store/cartStore'
 import { formatCurrency } from '@/lib/utils'
 import { useEffect } from 'react'
+import { FREE_SHIPPING_THRESHOLD, MAX_QTY_PER_ITEM, estimateDeliveryFee } from '@/lib/shop'
+import { useMounted } from '@/lib/checkout-forms'
 
 export function CartSidebar() {
-  const { items, isOpen, closeCart, updateQuantity, removeItem, getSubtotal, getDiscount, getTotal } = useCartStore()
+  const { items: storedItems, isOpen, closeCart, updateQuantity, removeItem, getSubtotal, getDiscount } = useCartStore()
+  // O carrinho vem do localStorage: até montar, renderiza vazio como no servidor.
+  const mounted = useMounted()
+  const items = mounted ? storedItems : []
 
   useEffect(() => {
     document.body.style.overflow = isOpen ? 'hidden' : ''
@@ -21,11 +26,12 @@ export function CartSidebar() {
     }
   }, [isOpen, closeCart])
 
-  const subtotal = getSubtotal()
-  const discount = getDiscount()
-  const total = getTotal()
-  const shipping = total >= 150 ? 0 : 9.90
-  const freeShippingRemaining = Math.max(0, 150 - total)
+  const subtotal = mounted ? getSubtotal() : 0
+  const discount = mounted ? getDiscount() : 0
+  // Estimativa: o valor que vale é o calculado pelo servidor ao criar o pedido.
+  const shipping = estimateDeliveryFee(subtotal)
+  const freeShippingRemaining = Math.max(0, Math.round((FREE_SHIPPING_THRESHOLD - subtotal) * 100) / 100)
+  const total = subtotal + shipping
 
   return (
     <>
@@ -85,22 +91,25 @@ export function CartSidebar() {
                 <p className="text-sm text-gray-600">
                   Faltam <strong className="text-ink tabular-nums">{formatCurrency(freeShippingRemaining)}</strong> para a entrega grátis
                 </p>
-                <div className="mt-2 w-full bg-gray-100 rounded-full h-1.5" role="progressbar" aria-valuemin={0} aria-valuemax={150} aria-valuenow={Math.round(total)} aria-label="Progresso para entrega grátis">
-                  <div className="bg-leaf-700 h-1.5 rounded-full transition-all"
-                    style={{ width: `${Math.min(100, (total / 150) * 100)}%` }} />
+                <div className="mt-2 w-full bg-gray-100 rounded-full h-1.5" role="progressbar" aria-valuemin={0} aria-valuemax={FREE_SHIPPING_THRESHOLD} aria-valuenow={Math.round(subtotal)} aria-label="Progresso para entrega grátis">
+                  <div className="bg-leaf-700 h-1.5 rounded-full transition-all motion-reduce:transition-none"
+                    style={{ width: `${Math.min(100, (subtotal / FREE_SHIPPING_THRESHOLD) * 100)}%` }} />
                 </div>
               </div>
             ) : (
               <div className="px-5 py-3 bg-leaf-50 border-b border-leaf-100">
                 <p className="flex items-center gap-1.5 text-sm text-leaf-800 font-semibold">
-                  <CheckCircle className="w-4 h-4" /> Entrega grátis garantida
+                  <CheckCircle className="w-4 h-4" /> Entrega grátis neste pedido
                 </p>
               </div>
             )}
 
             {/* Itens */}
             <ul className="flex-1 overflow-y-auto p-3 space-y-2">
-              {items.map(({ product, quantity }) => (
+              {items.map(({ product, quantity }) => {
+                const limit = Math.max(1, Math.min(MAX_QTY_PER_ITEM, product.stock))
+                const atLimit = quantity >= limit
+                return (
                 <li key={product.id} className="flex gap-3 p-3 bg-white rounded-2xl border border-gray-200/70">
                   <div className="relative w-16 h-16 flex-shrink-0 bg-gray-50 rounded-xl overflow-hidden">
                     <Image src={product.image} alt="" fill sizes="64px" className="object-contain p-1.5 mix-blend-multiply" />
@@ -124,16 +133,23 @@ export function CartSidebar() {
                         </button>
                         <span className="text-sm font-bold text-ink min-w-[1.75rem] text-center tabular-nums">{quantity}</span>
                         <button onClick={() => updateQuantity(product.id, quantity + 1)}
+                          disabled={atLimit}
                           aria-label="Aumentar quantidade"
-                          className="w-8 h-8 flex items-center justify-center text-gray-700 hover:bg-white rounded-lg transition-colors">
+                          className="w-8 h-8 flex items-center justify-center text-gray-700 hover:bg-white rounded-lg transition-colors disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-not-allowed">
                           <Plus className="w-3.5 h-3.5" />
                         </button>
                       </div>
                       <span className="text-sm font-bold text-ink tabular-nums">{formatCurrency(product.price * quantity)}</span>
                     </div>
+                    {atLimit && product.stock <= MAX_QTY_PER_ITEM && (
+                      <p className="mt-1.5 text-xs text-gray-500">
+                        {product.stock === 1 ? 'Só 1 unidade disponível' : `Só ${product.stock} unidades disponíveis`}
+                      </p>
+                    )}
                   </div>
                 </li>
-              ))}
+                )
+              })}
             </ul>
 
             {/* Resumo */}
@@ -143,7 +159,7 @@ export function CartSidebar() {
               </div>
               {discount > 0 && (
                 <div className="flex justify-between text-sm text-leaf-700">
-                  <span>Desconto</span><span>-{formatCurrency(discount)}</span>
+                  <span>Você economiza nas ofertas</span><span>{formatCurrency(discount)}</span>
                 </div>
               )}
               <div className="flex justify-between text-sm text-gray-600">
@@ -153,20 +169,15 @@ export function CartSidebar() {
                 </span>
               </div>
               <div className="flex justify-between items-baseline font-display font-bold text-ink pt-3 border-t border-gray-100">
-                <span className="text-base">Total</span><span className="text-2xl">{formatCurrency(total + shipping)}</span>
+                <span className="text-base">Total estimado</span><span className="text-2xl">{formatCurrency(total)}</span>
               </div>
 
               <Link href="/checkout" onClick={closeCart}
                 className="block w-full bg-leaf-700 hover:bg-leaf-800 text-white font-semibold text-center py-3.5 rounded-xl transition-colors mt-3">
                 Finalizar compra
               </Link>
-              <a href="#"
-                onClick={closeCart}
-                className="flex items-center justify-center gap-2 w-full border border-gray-200 hover:border-leaf-600 hover:text-leaf-800 text-gray-700 font-medium text-center py-3 rounded-xl transition-colors text-sm">
-                <MessageCircle className="w-4 h-4" /> Pedir pelo WhatsApp
-              </a>
               <button onClick={closeCart}
-                className="block w-full text-center text-sm text-gray-500 hover:text-gray-700 transition-colors py-1">
+                className="block w-full text-center text-sm text-gray-500 hover:text-gray-700 transition-colors py-2 min-h-8">
                 Continuar comprando
               </button>
             </div>
