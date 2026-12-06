@@ -1,0 +1,53 @@
+# Produção: banco, API e site em containers. Só o site fica exposto; coloque um
+# proxy com HTTPS (Caddy, Nginx, Cloudflare) na frente da porta 5175.
+# Uso: docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-braga_db}
+      POSTGRES_USER: ${POSTGRES_USER:-braga_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}
+    volumes:
+      - braga_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    # Sem "ports": o banco só é alcançado pela rede interna.
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 5002
+      DATABASE_URL: ${DATABASE_URL:?defina DATABASE_URL}
+      JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET}
+      FRONTEND_URL: ${FRONTEND_URL:?defina FRONTEND_URL}
+      TRUST_PROXY: ${TRUST_PROXY:-2}
+      PIX_SIMULATION: ${PIX_SIMULATION:-false}
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+
+  web:
+    build:
+      context: ./supermarket-app
+      args:
+        BACKEND_INTERNAL_URL: http://api:5002
+        NEXT_PUBLIC_SITE_URL: ${FRONTEND_URL}
+    restart: unless-stopped
+    depends_on: [api]
+    ports:
+      - '127.0.0.1:5175:5175'
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+
+volumes:
+  braga_data:
+    name: braga_banco_data
