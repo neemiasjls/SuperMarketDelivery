@@ -36,7 +36,7 @@ const createSchema = z.object({
   changeFor: z.number().positive().max(10_000).nullish(),
   deliveryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   deliveryWindow: z.string().regex(/^\d{2}-\d{2}$/),
-  address: addressSchema,
+  address: addressSchema.extend({ label: addressSchema.shape.label.default('Casa') }),
   notes: optionalText(300),
 })
 

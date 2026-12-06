@@ -128,6 +128,39 @@ describe('endereços', () => {
   })
 })
 
+describe('correções da auditoria', () => {
+  it('sair invalida o token no servidor', async () => {
+    const { c, email } = await signedUp()
+    const other = client()
+    await other.post('/api/auth/login', { email, password: PASSWORD })
+    await c.post('/api/auth/logout')
+    expect((await other.get('/api/orders')).status).toBe(401)
+  })
+
+  it('atualização parcial não mexe nos campos que não vieram', async () => {
+    const { c } = await signedUp()
+    const id = (await c.post('/api/addresses', { ...ADDRESS, label: 'Trabalho' })).body.address.id
+    const patched = await c.patch(`/api/addresses/${id}`, { number: '77' })
+    expect(patched.body.address).toMatchObject({ label: 'Trabalho', number: '77' })
+
+    await prisma.product.create({ data: {
+      id: 'p', slug: 'p', name: 'P', description: 'Desc', unit: 'un', priceCents: 1000, stock: 5,
+      image: 'https://images.unsplash.com/photo-1', category: 'C', categorySlug: 'c', department: 'D',
+      departmentSlug: 'd', tags: ['a'], isOffer: true, isFeatured: true, active: false,
+    } })
+    const admin = await adminClient()
+    const res = await admin.patch('/api/admin/products/p', { stock: 9 })
+    expect(res.body.product).toMatchObject({ stock: 9, active: false, isOffer: true, isFeatured: true, tags: ['a'] })
+    expect((await admin.patch('/api/admin/products/p', { image: '//evil.example/x.png' })).status).toBe(400)
+  })
+
+  it('excluir a conta tira a pessoa da trilha de auditoria', async () => {
+    const { c, user } = await signedUp()
+    await c.delete('/api/auth/me', { password: PASSWORD })
+    expect(await prisma.auditLog.count({ where: { OR: [{ actorId: user.id }, { entityId: user.id }] } })).toBe(0)
+  })
+})
+
 describe('catálogo', () => {
   it('lista só produtos ativos, com preço em reais e desconto calculado', async () => {
     await product({ id: 'a', priceCents: 750, originalPriceCents: 1000 })

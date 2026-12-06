@@ -1,4 +1,5 @@
 import { Router, Request, Response } from 'express'
+import { randomBytes } from 'crypto'
 import bcrypt from 'bcryptjs'
 import { z } from 'zod'
 import { prisma } from '../data/prisma'
@@ -13,7 +14,7 @@ const BCRYPT_COST = 12
 const MAX_FAILED_LOGINS = 5
 const LOCK_MINUTES = 15
 // Hash usado quando o e-mail não existe, para o tempo de resposta ser o mesmo.
-const DUMMY_HASH = bcrypt.hashSync('senha-inexistente', BCRYPT_COST)
+const DUMMY_HASH = bcrypt.hashSync(randomBytes(32).toString('hex'), BCRYPT_COST)
 
 const email = z
   .string()
@@ -97,7 +98,12 @@ router.post('/login', async (req: Request, res: Response): Promise<void> => {
 })
 
 // POST /api/auth/logout
-router.post('/logout', (_req: Request, res: Response): void => {
+// Sair invalida o token no servidor (em todos os aparelhos), não só apaga o cookie.
+router.post('/logout', async (req: Request, res: Response): Promise<void> => {
+  const session = await readSession(req)
+  if (session) {
+    await prisma.user.update({ where: { id: session.userId }, data: { tokenVersion: { increment: 1 } } })
+  }
   endSession(res)
   res.json({ message: 'Sessão encerrada' })
 })
@@ -187,9 +193,13 @@ router.delete('/me', requireAuth, async (req: Request, res: Response): Promise<v
     throw new HttpError(409, 'Você tem pedido em andamento. Aguarde a entrega ou cancele antes de excluir a conta.')
   }
 
-  await prisma.user.delete({ where: { id: user.id } })
+  await prisma.$transaction([
+    // A trilha de auditoria fica, mas sem ligação com a pessoa.
+    prisma.auditLog.updateMany({ where: { actorId: user.id }, data: { actorId: null, ip: null } }),
+    prisma.user.delete({ where: { id: user.id } }),
+  ])
   endSession(res)
-  await audit(req, 'account.deleted', { actorId: null, entity: 'user', entityId: user.id })
+  await prisma.auditLog.create({ data: { action: 'account.deleted' } })
   res.json({ message: 'Conta excluída' })
 })
 

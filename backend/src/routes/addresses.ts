@@ -10,8 +10,10 @@ router.use(requireAuth)
 
 const MAX_ADDRESSES_PER_USER = 10
 
-const createSchema = z.object({ ...addressFields, isDefault: z.boolean().optional() })
-const updateSchema = createSchema.partial()
+// Padrões só na criação: na atualização, campo ausente fica como está.
+const baseSchema = z.object({ ...addressFields, isDefault: z.boolean().optional() })
+const createSchema = baseSchema.extend({ label: addressFields.label.default('Casa') })
+const updateSchema = baseSchema.partial()
 
 const publicAddress = <T extends { userId: string }>({ userId: _u, ...rest }: T) => rest
 

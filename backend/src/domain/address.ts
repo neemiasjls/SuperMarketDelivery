@@ -8,7 +8,7 @@ export const STATES = [
 
 // Campos de endereço, usados no cadastro de endereços e no snapshot do pedido.
 export const addressFields = {
-  label: text(30).default('Casa'),
+  label: text(30),
   street: text(120, 2),
   number: text(10),
   complement: optionalText(60),

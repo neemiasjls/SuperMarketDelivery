@@ -14,8 +14,9 @@ const schema = z.object({
   // Origens do site autorizadas a chamar a API (separadas por vírgula).
   FRONTEND_URL: z.string().default('http://localhost:5175'),
   BODY_LIMIT: z.string().default('100kb'),
-  // Quantos proxies confiáveis existem na frente da API (ou "loopback").
-  TRUST_PROXY: z.string().default('loopback'),
+  // Número exato de proxies entre o visitante e a API. O padrão 1 é o servidor do
+  // site, que repassa /api. Um valor maior que o real deixa o IP ser forjado.
+  TRUST_PROXY: z.string().default('1'),
   COOKIE_SECURE: bool,
   PIX_SIMULATION: bool,
   IMAGE_HOSTS: z.string().default('images.unsplash.com'),

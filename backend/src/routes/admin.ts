@@ -124,7 +124,7 @@ router.patch('/orders/:id/status', async (req: Request, res: Response): Promise<
 // ── Produtos ──────────────────────────────────────────────────────────────────
 // Imagem: caminho do próprio site ou HTTPS em host autorizado (evita apontar para qualquer servidor).
 const image = z.string().max(500).refine(value => {
-  if (/^\/[A-Za-z0-9/_.-]+$/.test(value) && !value.includes('..')) return true
+  if (/^\/(?!\/)[A-Za-z0-9/_.-]+$/.test(value) && !value.includes('..')) return true
   try {
     const url = new URL(value)
     return url.protocol === 'https:' && env.imageHosts.includes(url.hostname.toLowerCase())
@@ -148,15 +148,23 @@ const productFields = {
   categorySlug: slug,
   department: text(60),
   departmentSlug: slug,
-  isOffer: z.boolean().default(false),
-  isBestSeller: z.boolean().default(false),
-  isFeatured: z.boolean().default(false),
+  isOffer: z.boolean(),
+  isBestSeller: z.boolean(),
+  isFeatured: z.boolean(),
   stock: z.number().int().min(0).max(100_000),
   brand: optionalText(60),
-  tags: z.array(text(30).transform(t => t.toLowerCase())).max(15).default([]),
-  active: z.boolean().default(true),
+  tags: z.array(text(30).transform(t => t.toLowerCase())).max(15),
+  active: z.boolean(),
 }
-const productCreateSchema = z.object(productFields)
+// Padrões só na criação: na atualização, campo ausente fica como está.
+const productCreateSchema = z.object({
+  ...productFields,
+  isOffer: productFields.isOffer.default(false),
+  isBestSeller: productFields.isBestSeller.default(false),
+  isFeatured: productFields.isFeatured.default(false),
+  tags: productFields.tags.default([]),
+  active: productFields.active.default(true),
+})
 const productUpdateSchema = z.object(productFields).partial()
 
 type ProductInput = z.infer<typeof productUpdateSchema>

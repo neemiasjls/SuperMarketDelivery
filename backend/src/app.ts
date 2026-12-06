@@ -17,7 +17,13 @@ import adminRoutes from './routes/admin'
 
 const FIFTEEN_MINUTES = 15 * 60 * 1000
 
-function limiter(max: number, message: string, options: { windowMs?: number; skipSuccessfulRequests?: boolean } = {}) {
+const PUBLIC_READS = /^\/api\/(products|store|delivery)(\/|$)/
+
+function limiter(
+  max: number,
+  message: string,
+  options: { windowMs?: number; skipSuccessfulRequests?: boolean; only?: 'public-reads' | 'rest' } = {},
+) {
   return rateLimit({
     windowMs: options.windowMs ?? FIFTEEN_MINUTES,
     max,
@@ -25,7 +31,12 @@ function limiter(max: number, message: string, options: { windowMs?: number; ski
     legacyHeaders: false,
     skipSuccessfulRequests: options.skipSuccessfulRequests,
     message: { error: message },
-    skip: () => env.isTest,
+    skip: req => {
+      if (env.isTest) return true
+      if (!options.only) return false
+      const publicRead = req.method === 'GET' && PUBLIC_READS.test(req.path)
+      return options.only === 'public-reads' ? !publicRead : publicRead
+    },
   })
 }
 
@@ -56,7 +67,10 @@ export function createApp() {
     maxAge: 600,
   }))
 
-  app.use(limiter(600, 'Muitas requisições. Tente novamente em instantes.'))
+  // O catálogo é lido pelo servidor do site em nome de todos os visitantes (um IP só),
+  // então tem um limite próprio e folgado; o restante é limitado por visitante.
+  app.use(limiter(20_000, 'Muitas requisições. Tente novamente em instantes.', { only: 'public-reads' }))
+  app.use(limiter(600, 'Muitas requisições. Tente novamente em instantes.', { only: 'rest' }))
   app.use(express.json({ limit: env.bodyLimit }))
   app.use(cookieParser())
   app.use(csrfGuard)
