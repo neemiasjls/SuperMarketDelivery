@@ -28,4 +28,10 @@ Thumbs.db
 # Docker
 docker-compose.override.yml
 
+# Memoria local (fica fora do GitHub)
 .claude/
+CLAUDE.md
+docs/knowledge/
+docs/continuar.md
+# Copias de seguranca do banco local
+backups/
