@@ -1,86 +1,99 @@
 'use client'
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
-import { User } from '@/types'
-import { api } from '@/lib/api'
+import type { Address, User } from '@/types'
+import { api, ApiError, setUnauthorizedHandler } from '@/lib/api'
+
+export type AuthResult = { ok: true } | { ok: false; error: string; fields: Record<string, string> }
 
 interface AuthStore {
   user: User | null
+  addresses: Address[]
+  // false até a primeira consulta de sessão terminar: evita piscar "deslogado".
+  ready: boolean
   isLoginOpen: boolean
   isRegisterOpen: boolean
-  login: (email: string, password: string) => Promise<boolean>
-  register: (name: string, email: string, password: string, phone: string) => Promise<boolean>
-  logout: () => void
+  init: () => Promise<void>
+  refresh: () => Promise<void>
+  login: (email: string, password: string) => Promise<AuthResult>
+  register: (name: string, email: string, password: string, phone: string) => Promise<AuthResult>
+  logout: () => Promise<void>
+  setUser: (user: User) => void
   openLogin: () => void
   closeLogin: () => void
   openRegister: () => void
   closeRegister: () => void
 }
 
-function saveToken(token: string) {
-  if (typeof window !== 'undefined') localStorage.setItem('auth_token', token)
+function failure(err: unknown): AuthResult {
+  if (err instanceof ApiError) return { ok: false, error: err.message, fields: err.fields }
+  return { ok: false, error: 'Não foi possível concluir. Tente de novo.', fields: {} }
 }
 
-function clearToken() {
-  if (typeof window !== 'undefined') localStorage.removeItem('auth_token')
-}
+let started = false
 
-function mapUser(raw: any): User {
-  return {
-    id: raw.id,
-    name: raw.name,
-    email: raw.email,
-    phone: raw.phone ?? '',
-    addresses: raw.addresses ?? [],
-  }
-}
+// A sessão vive em cookie httpOnly no servidor. Nada de token ou dado pessoal no
+// localStorage: o usuário é consultado a cada carregamento da página.
+export const useAuthStore = create<AuthStore>()((set, get) => ({
+  user: null,
+  addresses: [],
+  ready: false,
+  isLoginOpen: false,
+  isRegisterOpen: false,
 
-export const useAuthStore = create<AuthStore>()(
-  persist(
-    (set) => ({
-      user: null,
-      isLoginOpen: false,
-      isRegisterOpen: false,
+  init: async () => {
+    if (started) return
+    started = true
+    setUnauthorizedHandler(() => set({ user: null, addresses: [] }))
+    // Limpa o que versões antigas do site guardavam no navegador.
+    try {
+      localStorage.removeItem('auth_token')
+      localStorage.removeItem('auth-storage')
+    } catch { /* navegador sem localStorage */ }
+    await get().refresh()
+  },
 
-      login: async (email, password) => {
-        try {
-          const { token, user } = await api.auth.login({ email, password })
-          saveToken(token)
-          set({ user: mapUser(user), isLoginOpen: false })
-          return true
-        } catch {
-          return false
-        }
-      },
-
-      register: async (name, email, password, phone) => {
-        try {
-          const { token, user } = await api.auth.register({ name, email, password, phone })
-          saveToken(token)
-          set({ user: mapUser(user), isRegisterOpen: false })
-          return true
-        } catch {
-          return false
-        }
-      },
-
-      logout: () => {
-        clearToken()
-        set({ user: null })
-      },
-      openLogin: () => set({ isLoginOpen: true, isRegisterOpen: false }),
-      closeLogin: () => set({ isLoginOpen: false }),
-      openRegister: () => set({ isRegisterOpen: true, isLoginOpen: false }),
-      closeRegister: () => set({ isRegisterOpen: false }),
-    }),
-    {
-      name: 'auth-storage',
-      // Só o usuário vai para o localStorage; modais abertos não.
-      partialize: s => ({ user: s.user }),
-      merge: (persisted, current) => ({
-        ...current,
-        user: (persisted as Partial<AuthStore> | undefined)?.user ?? current.user,
-      }),
+  refresh: async () => {
+    try {
+      const { user, addresses } = await api.auth.session()
+      set({ user, addresses, ready: true })
+    } catch {
+      set({ ready: true })
     }
-  )
-)
+  },
+
+  login: async (email, password) => {
+    try {
+      await api.auth.login({ email, password })
+      await get().refresh()
+      set({ isLoginOpen: false })
+      return { ok: true }
+    } catch (err) {
+      return failure(err)
+    }
+  },
+
+  register: async (name, email, password, phone) => {
+    try {
+      await api.auth.register({ name, email, password, phone })
+      await get().refresh()
+      set({ isRegisterOpen: false })
+      return { ok: true }
+    } catch (err) {
+      return failure(err)
+    }
+  },
+
+  logout: async () => {
+    try {
+      await api.auth.logout()
+    } finally {
+      set({ user: null, addresses: [] })
+    }
+  },
+
+  setUser: user => set({ user }),
+  openLogin: () => set({ isLoginOpen: true, isRegisterOpen: false }),
+  closeLogin: () => set({ isLoginOpen: false }),
+  openRegister: () => set({ isRegisterOpen: true, isLoginOpen: false }),
+  closeRegister: () => set({ isRegisterOpen: false }),
+}))
