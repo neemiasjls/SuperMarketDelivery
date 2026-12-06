@@ -1,6 +1,11 @@
-import { Banner } from '@/types'
+import type { Banner, Product } from '@/types'
 
-export const banners: Banner[] = [
+// O preço da etiqueta do banner vem do produto real (highlightSlug), nunca escrito aqui.
+export interface BannerConfig extends Omit<Banner, 'highlight'> {
+  highlightSlug?: string
+}
+
+export const banners: BannerConfig[] = [
   {
     id: '1',
     title: 'Ofertas da semana',
@@ -9,7 +14,7 @@ export const banners: Banner[] = [
     link: '/ofertas',
     bgColor: '#194a33',
     cta: 'Ver ofertas',
-    highlight: { name: 'Arroz Tio João 5kg', price: 24.90, unit: 'un' },
+    highlightSlug: 'arroz-tio-joao-5kg',
   },
   {
     id: '2',
@@ -19,7 +24,7 @@ export const banners: Banner[] = [
     link: '/departamentos/hortifruti',
     bgColor: '#133827',
     cta: 'Ver hortifruti',
-    highlight: { name: 'Banana prata', price: 4.99, unit: 'kg' },
+    highlightSlug: 'banana-prata-kg',
   },
   {
     id: '3',
@@ -29,7 +34,7 @@ export const banners: Banner[] = [
     link: '/departamentos/acougue',
     bgColor: '#6c2416',
     cta: 'Ver açougue',
-    highlight: { name: 'Frango inteiro', price: 8.99, unit: 'kg' },
+    highlightSlug: 'frango-inteiro-kg',
   },
   {
     id: '4',
@@ -39,6 +44,18 @@ export const banners: Banner[] = [
     link: '/departamentos/bebidas',
     bgColor: '#1f5c3f',
     cta: 'Ver bebidas',
-    highlight: { name: 'Cerveja Brahma latão', price: 3.99, unit: 'un' },
+    highlightSlug: 'cerveja-brahma-lata-350ml',
   },
 ]
+
+// Liga cada banner ao preço atual do produto em destaque. Se o produto saiu da
+// oferta ou acabou, o banner aparece sem etiqueta em vez de mostrar preço velho.
+export function resolveBanners(configs: BannerConfig[], offers: Product[]): Banner[] {
+  const bySlug = new Map(offers.map(p => [p.slug, p]))
+  return configs.map(({ highlightSlug, ...banner }) => {
+    const product = highlightSlug ? bySlug.get(highlightSlug) : undefined
+    return product && product.stock > 0
+      ? { ...banner, highlight: { name: product.name, price: product.price, unit: product.unit } }
+      : banner
+  })
+}

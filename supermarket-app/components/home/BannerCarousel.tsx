@@ -1,9 +1,9 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useSyncExternalStore } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { Banner } from '@/types'
+import type { Banner } from '@/types'
 import { cn } from '@/lib/utils'
 import { Price } from '@/components/ui/Price'
 
@@ -11,17 +11,31 @@ interface BannerCarouselProps {
   banners: Banner[]
 }
 
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
+
+function subscribeReducedMotion(onChange: () => void) {
+  const media = window.matchMedia(REDUCED_MOTION)
+  media.addEventListener('change', onChange)
+  return () => media.removeEventListener('change', onChange)
+}
+
 export function BannerCarousel({ banners }: BannerCarouselProps) {
   const [current, setCurrent] = useState(0)
   const [paused, setPaused] = useState(false)
+  // Quem pediu menos movimento ao sistema troca de destaque só pelos botões.
+  const reducedMotion = useSyncExternalStore(
+    subscribeReducedMotion,
+    () => window.matchMedia(REDUCED_MOTION).matches,
+    () => false,
+  )
 
   useEffect(() => {
-    if (paused) return
+    if (paused || reducedMotion || banners.length < 2) return
     const timer = setInterval(() => {
       setCurrent(i => (i + 1) % banners.length)
     }, 6000)
     return () => clearInterval(timer)
-  }, [banners.length, paused])
+  }, [banners.length, paused, reducedMotion])
 
   function prev() {
     setCurrent(i => (i - 1 + banners.length) % banners.length)
@@ -31,7 +45,8 @@ export function BannerCarousel({ banners }: BannerCarouselProps) {
     setCurrent(i => (i + 1) % banners.length)
   }
 
-  const active = banners[current]
+  if (banners.length === 0) return null
+  const active = banners[current] ?? banners[0]
 
   return (
     <section
