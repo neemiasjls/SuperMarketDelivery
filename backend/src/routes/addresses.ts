@@ -1,78 +1,71 @@
-import { Router, Response } from 'express'
+import { Router, Request, Response } from 'express'
+import { z } from 'zod'
 import { prisma } from '../data/prisma'
-import { requireAuth, AuthRequest } from '../middleware/auth'
+import { requireAuth } from '../middleware/auth'
+import { HttpError, parse } from '../lib/http'
+import { addressFields } from '../domain/address'
 
 const router = Router()
-
-function sanitize(val: unknown, maxLen = 100): string {
-  return String(val ?? '').trim().replace(/[<>"']/g, '').slice(0, maxLen)
-}
+router.use(requireAuth)
 
 const MAX_ADDRESSES_PER_USER = 10
 
+const createSchema = z.object({ ...addressFields, isDefault: z.boolean().optional() })
+const updateSchema = createSchema.partial()
+
+const publicAddress = <T extends { userId: string }>({ userId: _u, ...rest }: T) => rest
+
 // GET /api/addresses
-router.get('/', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
+router.get('/', async (req: Request, res: Response): Promise<void> => {
   const addresses = await prisma.address.findMany({
     where: { userId: req.user!.userId },
-    orderBy: { isDefault: 'desc' },
+    orderBy: [{ isDefault: 'desc' }, { id: 'asc' }],
   })
-  res.json({ data: addresses })
+  res.json({ data: addresses.map(publicAddress) })
 })
 
 // POST /api/addresses
-router.post('/', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
-  const { label, street, number, complement, neighborhood, city, state, zipCode, isDefault } = req.body
-
-  if (!street || !number || !neighborhood || !city || !state || !zipCode) {
-    res.status(400).json({ error: 'Dados do endereço incompletos' })
-    return
-  }
-
+router.post('/', async (req: Request, res: Response): Promise<void> => {
+  const data = parse(createSchema, req.body)
   const userId = req.user!.userId
 
-  // Limite de endereços por usuário
-  const count = await prisma.address.count({ where: { userId } })
-  if (count >= MAX_ADDRESSES_PER_USER) {
-    res.status(400).json({ error: `Limite de ${MAX_ADDRESSES_PER_USER} endereços atingido` })
-    return
-  }
-
-  const makeDefault = isDefault === true
-
-  // Transação: se este vira o padrão, os outros deixam de ser — tudo ou nada.
-  const address = await prisma.$transaction(async (tx) => {
-    if (makeDefault) {
-      await tx.address.updateMany({ where: { userId }, data: { isDefault: false } })
+  const address = await prisma.$transaction(async tx => {
+    const count = await tx.address.count({ where: { userId } })
+    if (count >= MAX_ADDRESSES_PER_USER) {
+      throw new HttpError(400, `Limite de ${MAX_ADDRESSES_PER_USER} endereços atingido`)
     }
-    return tx.address.create({
-      data: {
-        userId,
-        label:        sanitize(label ?? 'Casa', 30),
-        street:       sanitize(street),
-        number:       sanitize(number, 10),
-        complement:   complement ? sanitize(complement, 50) : null,
-        neighborhood: sanitize(neighborhood),
-        city:         sanitize(city),
-        state:        sanitize(state, 2).toUpperCase(),
-        zipCode:      sanitize(zipCode, 10),
-        isDefault:    makeDefault,
-      },
-    })
+    // O primeiro endereço já nasce como padrão.
+    const makeDefault = data.isDefault === true || count === 0
+    if (makeDefault) await tx.address.updateMany({ where: { userId }, data: { isDefault: false } })
+    return tx.address.create({ data: { ...data, userId, isDefault: makeDefault } })
   })
 
-  res.status(201).json({ address })
+  res.status(201).json({ address: publicAddress(address) })
+})
+
+// PATCH /api/addresses/:id
+router.patch('/:id', async (req: Request, res: Response): Promise<void> => {
+  const data = parse(updateSchema, req.body)
+  const userId = req.user!.userId
+  const id = String(req.params.id)
+
+  const address = await prisma.$transaction(async tx => {
+    // O userId no filtro impede alterar endereço de outra pessoa.
+    const current = await tx.address.findFirst({ where: { id, userId } })
+    if (!current) throw new HttpError(404, 'Endereço não encontrado')
+    if (data.isDefault === true) await tx.address.updateMany({ where: { userId }, data: { isDefault: false } })
+    return tx.address.update({ where: { id }, data })
+  })
+
+  res.json({ address: publicAddress(address) })
 })
 
 // DELETE /api/addresses/:id
-router.delete('/:id', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
-  // deleteMany com o userId no filtro garante que ninguém apague endereço alheio
+router.delete('/:id', async (req: Request, res: Response): Promise<void> => {
   const result = await prisma.address.deleteMany({
     where: { id: String(req.params.id), userId: req.user!.userId },
   })
-  if (result.count === 0) {
-    res.status(404).json({ error: 'Endereço não encontrado' })
-    return
-  }
+  if (result.count === 0) throw new HttpError(404, 'Endereço não encontrado')
   res.json({ message: 'Endereço removido' })
 })
 

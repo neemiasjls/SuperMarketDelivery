@@ -1,145 +1,196 @@
 import { Router, Request, Response } from 'express'
 import bcrypt from 'bcryptjs'
-import jwt from 'jsonwebtoken'
+import { z } from 'zod'
 import { prisma } from '../data/prisma'
-import { requireAuth, AuthRequest } from '../middleware/auth'
+import { requireAuth, readSession, startSession, endSession } from '../middleware/auth'
+import { HttpError, parse, text } from '../lib/http'
+import { serializeUser, serializeOrder } from '../lib/serialize'
+import { audit } from '../lib/audit'
 
 const router = Router()
 
-// Helpers de validação
-function isValidEmail(email: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-}
+const BCRYPT_COST = 12
+const MAX_FAILED_LOGINS = 5
+const LOCK_MINUTES = 15
+// Hash usado quando o e-mail não existe, para o tempo de resposta ser o mesmo.
+const DUMMY_HASH = bcrypt.hashSync('senha-inexistente', BCRYPT_COST)
 
-// Mesma política de senha forte exigida no frontend — revalidada aqui porque
-// o servidor nunca pode confiar apenas na validação do cliente.
-function isStrongPassword(p: string): boolean {
-  return (
-    p.length >= 8 &&
-    /[A-Z]/.test(p) &&
-    /[a-z]/.test(p) &&
-    /[0-9]/.test(p) &&
-    /[^A-Za-z0-9]/.test(p)
+const email = z
+  .string()
+  .max(254)
+  .transform(v => v.trim().toLowerCase())
+  .pipe(z.string().regex(/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/, 'E-mail inválido'))
+
+const strongPassword = z
+  .string()
+  .min(8, 'A senha precisa ter ao menos 8 caracteres')
+  .max(128, 'Senha muito longa')
+  .refine(
+    p => /[A-Z]/.test(p) && /[a-z]/.test(p) && /[0-9]/.test(p) && /[^A-Za-z0-9]/.test(p),
+    'Use maiúscula, minúscula, número e caractere especial',
   )
-}
 
-function sanitize(str: string): string {
-  return str.trim().replace(/[<>"']/g, '')
-}
+const phone = z
+  .string()
+  .max(30)
+  .transform(v => v.replace(/\D/g, ''))
+  .pipe(z.string().regex(/^\d{10,11}$/, 'Telefone inválido'))
 
-function signToken(userId: string, email: string): string {
-  return jwt.sign({ userId, email }, process.env.JWT_SECRET!, { expiresIn: '7d' })
-}
+const registerSchema = z.object({ name: text(100, 3), email, password: strongPassword, phone })
+const loginSchema = z.object({ email, password: z.string().min(1).max(128) })
+const profileSchema = z.object({ name: text(100, 3).optional(), phone: phone.optional() })
+const passwordSchema = z.object({ currentPassword: z.string().min(1).max(128), newPassword: strongPassword })
+const deleteSchema = z.object({ password: z.string().min(1).max(128) })
 
 // POST /api/auth/register
 router.post('/register', async (req: Request, res: Response): Promise<void> => {
-  const rawName  = req.body.name
-  const rawEmail = req.body.email?.toLowerCase().trim()
-  const password = req.body.password
-  const rawPhone = req.body.phone
+  const data = parse(registerSchema, req.body)
 
-  if (!rawName || !rawEmail || !password || !rawPhone) {
-    res.status(400).json({ error: 'Todos os campos são obrigatórios' })
-    return
-  }
-
-  if (!isValidEmail(rawEmail)) {
-    res.status(400).json({ error: 'E-mail inválido' })
-    return
-  }
-
-  if (password.length > 128) {
-    res.status(400).json({ error: 'Senha muito longa' })
-    return
-  }
-  if (!isStrongPassword(password)) {
-    res.status(400).json({
-      error: 'Senha fraca: use ao menos 8 caracteres com maiúscula, minúscula, número e caractere especial',
-    })
-    return
-  }
-  if (rawName.length > 100) {
-    res.status(400).json({ error: 'Nome muito longo' })
-    return
-  }
-  if (rawEmail.length > 254) { // RFC 5321 limite
-    res.status(400).json({ error: 'E-mail inválido' })
-    return
-  }
-
-  const name  = sanitize(rawName)
-  const email = rawEmail
-  const phone = sanitize(rawPhone)
-
-  const exists = await prisma.user.findUnique({ where: { email } })
+  const exists = await prisma.user.findUnique({ where: { email: data.email }, select: { id: true } })
   if (exists) {
-    res.status(409).json({ error: 'Email já cadastrado' })
-    return
+    throw new HttpError(409, 'Não foi possível criar a conta com esses dados. Se você já tem cadastro, entre com seu e-mail.')
   }
 
-  const passwordHash = await bcrypt.hash(password, 12) // custo 12 = mais seguro
+  const passwordHash = await bcrypt.hash(data.password, BCRYPT_COST)
   const user = await prisma.user.create({
-    data: { name, email, phone, passwordHash },
+    data: { name: data.name, email: data.email, phone: data.phone, passwordHash },
   })
 
-  const token = signToken(user.id, user.email)
-
-  res.status(201).json({
-    token,
-    user: { id: user.id, name: user.name, email: user.email, phone: user.phone },
-  })
+  startSession(res, user)
+  await audit(req, 'auth.register', { actorId: user.id })
+  res.status(201).json({ user: serializeUser(user) })
 })
 
 // POST /api/auth/login
 router.post('/login', async (req: Request, res: Response): Promise<void> => {
-  const email    = req.body.email?.toLowerCase().trim()
-  const password = req.body.password
+  const data = parse(loginSchema, req.body)
+  const invalid = new HttpError(401, 'E-mail ou senha incorretos.')
 
-  if (!email || !password) {
-    res.status(400).json({ error: 'Email e senha são obrigatórios' })
-    return
+  const user = await prisma.user.findUnique({ where: { email: data.email } })
+  const locked = !!user?.lockedUntil && user.lockedUntil > new Date()
+  const valid = await bcrypt.compare(data.password, user?.passwordHash ?? DUMMY_HASH)
+
+  // Conta bloqueada responde igual a senha errada: não revela que o e-mail existe.
+  if (!user || locked || !valid) {
+    if (user && !locked) {
+      const failed = user.failedLogins + 1
+      const lock = failed >= MAX_FAILED_LOGINS
+      await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          failedLogins: lock ? 0 : failed,
+          lockedUntil: lock ? new Date(Date.now() + LOCK_MINUTES * 60_000) : null,
+        },
+      })
+      if (lock) await audit(req, 'auth.locked', { actorId: user.id })
+    }
+    throw invalid
   }
 
-  if (!isValidEmail(email)) {
-    res.status(401).json({ error: 'Credenciais inválidas' })
-    return
+  if (user.failedLogins > 0 || user.lockedUntil) {
+    await prisma.user.update({ where: { id: user.id }, data: { failedLogins: 0, lockedUntil: null } })
   }
 
-  const user = await prisma.user.findUnique({ where: { email } })
-  if (!user) {
-    res.status(401).json({ error: 'Credenciais inválidas' })
+  startSession(res, user)
+  await audit(req, 'auth.login', { actorId: user.id })
+  res.json({ user: serializeUser(user) })
+})
+
+// POST /api/auth/logout
+router.post('/logout', (_req: Request, res: Response): void => {
+  endSession(res)
+  res.json({ message: 'Sessão encerrada' })
+})
+
+// GET /api/auth/session — nunca responde 401: o site usa para saber se há alguém logado.
+router.get('/session', async (req: Request, res: Response): Promise<void> => {
+  const session = await readSession(req)
+  if (!session) {
+    res.json({ user: null, addresses: [] })
     return
   }
-
-  const valid = await bcrypt.compare(password, user.passwordHash)
-  if (!valid) {
-    res.status(401).json({ error: 'Credenciais inválidas' })
-    return
-  }
-
-  const token = signToken(user.id, user.email)
-
-  res.json({
-    token,
-    user: { id: user.id, name: user.name, email: user.email, phone: user.phone },
+  const user = await prisma.user.findUniqueOrThrow({
+    where: { id: session.userId },
+    include: { addresses: { orderBy: [{ isDefault: 'desc' }, { id: 'asc' }] } },
   })
+  res.json({ user: serializeUser(user), addresses: user.addresses.map(({ userId: _u, ...a }) => a) })
 })
 
 // GET /api/auth/me
-router.get('/me', requireAuth, async (req: AuthRequest, res: Response): Promise<void> => {
-  const user = await prisma.user.findUnique({
+router.get('/me', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const user = await prisma.user.findUniqueOrThrow({
     where: { id: req.user!.userId },
-    include: { addresses: { orderBy: { isDefault: 'desc' } } },
+    include: { addresses: { orderBy: [{ isDefault: 'desc' }, { id: 'asc' }] } },
   })
-  if (!user) {
-    res.status(404).json({ error: 'Usuário não encontrado' })
-    return
+  res.json({ user: serializeUser(user), addresses: user.addresses.map(({ userId: _u, ...a }) => a) })
+})
+
+// PATCH /api/auth/me
+router.patch('/me', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const data = parse(profileSchema, req.body)
+  const user = await prisma.user.update({ where: { id: req.user!.userId }, data })
+  res.json({ user: serializeUser(user) })
+})
+
+// POST /api/auth/password — troca a senha e derruba as sessões dos outros aparelhos.
+router.post('/password', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const data = parse(passwordSchema, req.body)
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: req.user!.userId } })
+
+  if (!(await bcrypt.compare(data.currentPassword, user.passwordHash))) {
+    throw new HttpError(400, 'Senha atual incorreta.', { fields: { currentPassword: 'Senha atual incorreta' } })
   }
 
-  res.json({
-    user: { id: user.id, name: user.name, email: user.email, phone: user.phone },
-    addresses: user.addresses,
+  const updated = await prisma.user.update({
+    where: { id: user.id },
+    data: { passwordHash: await bcrypt.hash(data.newPassword, BCRYPT_COST), tokenVersion: { increment: 1 } },
   })
+  startSession(res, updated)
+  await audit(req, 'auth.password_changed')
+  res.json({ message: 'Senha alterada' })
+})
+
+// GET /api/auth/export — LGPD: cópia dos dados que a loja guarda sobre a pessoa.
+router.get('/export', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const user = await prisma.user.findUniqueOrThrow({
+    where: { id: req.user!.userId },
+    include: {
+      addresses: true,
+      orders: { include: { items: true, events: true }, orderBy: { createdAt: 'desc' } },
+    },
+  })
+  await audit(req, 'account.export')
+  res.setHeader('Content-Disposition', 'attachment; filename="meus-dados.json"')
+  res.json({
+    exportedAt: new Date(),
+    user: { ...serializeUser(user), createdAt: user.createdAt },
+    addresses: user.addresses.map(({ userId: _u, ...a }) => a),
+    orders: user.orders.map(serializeOrder),
+  })
+})
+
+// DELETE /api/auth/me — LGPD: apaga a conta, os endereços e o histórico de pedidos.
+router.delete('/me', requireAuth, async (req: Request, res: Response): Promise<void> => {
+  const data = parse(deleteSchema, req.body)
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: req.user!.userId } })
+
+  if (!(await bcrypt.compare(data.password, user.passwordHash))) {
+    throw new HttpError(400, 'Senha incorreta.', { fields: { password: 'Senha incorreta' } })
+  }
+  if (user.role === 'admin') {
+    throw new HttpError(400, 'A conta de administrador não pode ser excluída pelo site.')
+  }
+  const open = await prisma.order.count({
+    where: { userId: user.id, status: { in: ['pending', 'confirmed', 'preparing', 'delivering'] } },
+  })
+  if (open > 0) {
+    throw new HttpError(409, 'Você tem pedido em andamento. Aguarde a entrega ou cancele antes de excluir a conta.')
+  }
+
+  await prisma.user.delete({ where: { id: user.id } })
+  endSession(res)
+  await audit(req, 'account.deleted', { actorId: null, entity: 'user', entityId: user.id })
+  res.json({ message: 'Conta excluída' })
 })
 
 export default router
