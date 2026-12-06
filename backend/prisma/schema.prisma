@@ -1,6 +1,5 @@
-// Prisma schema — Supermercado Braga
-// Persiste o que precisa sobreviver a reinícios: usuários, endereços e pedidos.
-// O catálogo de produtos permanece como dado estático (somente leitura) em src/data/products.ts.
+// Prisma schema — Supermercado Vila Aurora
+// Valores monetários são gravados em centavos (Int) para não acumular erro de ponto flutuante.
 
 generator client {
   provider = "prisma-client-js"
@@ -11,17 +10,43 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model User {
-  id           String    @id @default(cuid())
-  name         String
-  email        String    @unique
-  passwordHash String
-  phone        String
-  cpf          String?
-  createdAt    DateTime  @default(now())
+enum Role {
+  customer
+  admin
+}
 
-  addresses    Address[]
-  orders       Order[]
+enum OrderStatus {
+  pending
+  confirmed
+  preparing
+  delivering
+  delivered
+  cancelled
+}
+
+enum PaymentStatus {
+  pending
+  paid
+  refunded
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  passwordHash  String
+  phone         String
+  cpf           String?
+  role          Role      @default(customer)
+  // Incrementado ao trocar a senha ou sair de todos os aparelhos: invalida as sessões antigas.
+  tokenVersion  Int       @default(0)
+  failedLogins  Int       @default(0)
+  lockedUntil   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @default(now()) @updatedAt
+
+  addresses     Address[]
+  orders        Order[]
 
   @@map("users")
 }
@@ -45,25 +70,63 @@ model Address {
   @@map("addresses")
 }
 
-model Order {
-  id            String      @id
-  userId        String
-  subtotal      Float
-  discount      Float
-  deliveryFee   Float
-  total         Float
-  status        OrderStatus @default(confirmed)
-  paymentMethod String
-  deliveryDate  String
-  deliveryTime  String
-  address       Json        // snapshot do endereço no momento da compra
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
+model Product {
+  id                 String   @id @default(cuid())
+  slug               String   @unique
+  name               String
+  description        String
+  priceCents         Int
+  originalPriceCents Int?
+  unit               String
+  weight             String?
+  image              String
+  category           String
+  categorySlug       String
+  department         String
+  departmentSlug     String
+  isOffer            Boolean  @default(false)
+  isBestSeller       Boolean  @default(false)
+  isFeatured         Boolean  @default(false)
+  stock              Int      @default(0)
+  brand              String?
+  tags               String[]
+  // Produto retirado da loja continua no banco para preservar o histórico.
+  active             Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @default(now()) @updatedAt
 
-  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  items         OrderItem[]
+  @@index([departmentSlug, categorySlug])
+  @@index([active])
+  @@map("products")
+}
+
+model Order {
+  id               String        @id
+  userId           String
+  subtotalCents    Int
+  discountCents    Int
+  deliveryFeeCents Int
+  totalCents       Int
+  status           OrderStatus   @default(confirmed)
+  paymentMethod    String
+  paymentStatus    PaymentStatus @default(pending)
+  changeForCents   Int?
+  pixCode          String?
+  pixExpiresAt     DateTime?
+  deliveryDate     String
+  deliveryTime     String
+  address          Json          // snapshot do endereço no momento da compra
+  notes            String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items            OrderItem[]
+  events           OrderEvent[]
 
   @@index([userId])
+  @@index([status])
+  @@index([deliveryDate, deliveryTime])
   @@map("orders")
 }
 
@@ -73,7 +136,7 @@ model OrderItem {
   productId    String
   productName  String
   productImage String
-  price        Float
+  priceCents   Int
   unit         String
   quantity     Int
 
@@ -83,11 +146,32 @@ model OrderItem {
   @@map("order_items")
 }
 
-enum OrderStatus {
-  pending
-  confirmed
-  preparing
-  delivering
-  delivered
-  cancelled
+// Linha do tempo do pedido (cada mudança de status).
+model OrderEvent {
+  id        String      @id @default(cuid())
+  orderId   String
+  status    OrderStatus
+  note      String?
+  createdAt DateTime    @default(now())
+
+  order     Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("order_events")
+}
+
+// Trilha de auditoria: quem fez o quê (ações do painel e eventos de conta).
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  action    String
+  entity    String?
+  entityId  String?
+  meta      Json?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([actorId])
+  @@map("audit_logs")
 }
