@@ -27,7 +27,6 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       DATABASE_URL: postgresql://braga_user:senha_so_do_ci@localhost:5432/braga_db?schema=public
-      JWT_SECRET: valor-usado-apenas-na-integracao-continua-0123456789
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,6 +35,8 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - run: npm ci
+      - name: Segredo de sessao descartavel para esta execucao
+        run: echo "JWT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
       - run: npm run build
       - run: npm test
       - name: Dependências de produção sem vulnerabilidade alta

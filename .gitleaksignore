@@ -1,0 +1,5 @@
+# Textos de exemplo (nao sao segredos) que ficaram em commits antigos e ja foram
+# trocados por campo vazio ou valor gerado na hora.
+b6c384d9ccfa5d33f82dfc073aa3b69e125701e6:backend/.env.example:generic-api-key:9
+b6c384d9ccfa5d33f82dfc073aa3b69e125701e6:production.env.example:generic-api-key:13
+ededff36da8c83fab137f7ab16cebea141bf2d4f:.github/workflows/ci.yml:generic-api-key:30

@@ -30,7 +30,8 @@ services:
       DATABASE_URL: ${DATABASE_URL:?defina DATABASE_URL}
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET}
       FRONTEND_URL: ${FRONTEND_URL:?defina FRONTEND_URL}
-      TRUST_PROXY: ${TRUST_PROXY:-2}
+      # O site entrega à API só o IP escrito pelo proxy HTTPS, então há um salto confiável.
+      TRUST_PROXY: ${TRUST_PROXY:-1}
       PIX_SIMULATION: ${PIX_SIMULATION:-false}
     cap_drop: [ALL]
     security_opt: ['no-new-privileges:true']
@@ -43,6 +44,9 @@ services:
         NEXT_PUBLIC_SITE_URL: ${FRONTEND_URL}
     restart: unless-stopped
     depends_on: [api]
+    environment:
+      # Proxies confiáveis na frente do site (o proxy HTTPS).
+      FRONT_PROXY_HOPS: ${FRONT_PROXY_HOPS:-1}
     ports:
       - '127.0.0.1:5175:5175'
     cap_drop: [ALL]
