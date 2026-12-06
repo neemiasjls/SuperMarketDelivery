@@ -1,16 +1,11 @@
 import { PrismaClient } from '@prisma/client'
 
-// Singleton do PrismaClient.
-// Em desenvolvimento o ts-node-dev faz respawn a cada alteração; sem o cache
-// global isso criaria várias conexões e estouraria o pool do Postgres.
+// Uma única conexão por processo. Em desenvolvimento o servidor reinicia a cada
+// alteração; guardar o cliente em globalThis evita abrir um pool novo a cada vez.
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient }
 
-export const prisma =
-  globalForPrisma.prisma ??
-  new PrismaClient({
-    log: process.env.NODE_ENV === 'development' ? ['warn', 'error'] : ['error'],
-  })
+export const prisma = globalForPrisma.prisma ?? new PrismaClient()
 
-if (process.env.NODE_ENV === 'development') {
+if (process.env.NODE_ENV !== 'production') {
   globalForPrisma.prisma = prisma
 }
